@@ -1,0 +1,10 @@
+model,evaluation_scheme,n_eval,true_prevalence,mean_predicted_prob,auroc,auroc_ci_low,auroc_ci_high,auprc,brier,ece,sensitivity_at_050,false_safety_rate_p_lt_020_among_toxic,false_safety_rate_p_lt_050_among_toxic,n_reconciled_hidden_toxic,reconciled_hidden_toxic_mean_pred_prob,reconciled_hidden_toxic_missed_at_050
+HistGBM,Naive_PU_Evaluated_on_Contaminated_Untested0_Labels,10145,0.025628,0.019321,0.848622,0.801381,0.882852,0.131856,0.023614,0.008856,0.003846,0.923077,0.996154,38,0.075438,1.0
+HistGBM,Naive_PU_Evaluated_on_True_Assayed_Labels,1432,0.181564,0.041227,0.730902,0.674037,0.786194,0.377746,0.157936,0.14226,0.003846,0.923077,0.996154,38,0.075438,1.0
+HistGBM,Proper_AssayedOnly_Evaluated_on_True_Assayed_Labels,1432,0.181564,0.153532,0.780101,0.727944,0.82818,0.473828,0.121688,0.033242,0.230769,0.380769,0.769231,38,0.32207,0.789474
+RandomForest,Naive_PU_Evaluated_on_Contaminated_Untested0_Labels,10145,0.025628,0.024742,0.851756,0.804816,0.884633,0.144365,0.023288,0.001934,0.0,0.961538,1.0,38,0.078286,1.0
+RandomForest,Naive_PU_Evaluated_on_True_Assayed_Labels,1432,0.181564,0.044774,0.760772,0.706641,0.80963,0.445367,0.156101,0.13679,0.0,0.961538,1.0,38,0.078286,1.0
+RandomForest,Proper_AssayedOnly_Evaluated_on_True_Assayed_Labels,1432,0.181564,0.178591,0.790867,0.735846,0.836265,0.487775,0.120404,0.023558,0.173077,0.288462,0.826923,38,0.319377,0.894737
+L2_Logistic,Naive_PU_Evaluated_on_Contaminated_Untested0_Labels,10145,0.025628,0.024398,0.804034,0.743617,0.854366,0.101812,0.02398,0.003014,0.0,0.942308,1.0,38,0.069894,1.0
+L2_Logistic,Naive_PU_Evaluated_on_True_Assayed_Labels,1432,0.181564,0.047376,0.67798,0.613823,0.743533,0.303446,0.160043,0.135785,0.0,0.942308,1.0,38,0.069894,1.0
+L2_Logistic,Proper_AssayedOnly_Evaluated_on_True_Assayed_Labels,1432,0.181564,0.168491,0.772493,0.722616,0.822453,0.432475,0.125711,0.02506,0.169231,0.342308,0.830769,38,0.37659,0.789474

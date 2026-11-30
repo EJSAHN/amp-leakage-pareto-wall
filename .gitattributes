@@ -1,0 +1,6 @@
+* text=auto
+protocol/*.json text eol=lf
+data/raw/*.json text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.csv text eol=lf

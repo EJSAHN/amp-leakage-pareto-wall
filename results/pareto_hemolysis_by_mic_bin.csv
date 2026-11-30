@@ -1,0 +1,25 @@
+corpus,kingdom,mic_bin,n_entities,n_indeterminate_excluded,n_cc80_clusters,n_toxic,hemolysis_rate_raw,ci_low,ci_high,hemolysis_rate_cc80_eq,cc80_ci_low,cc80_ci_high,hemolysis_rate_hc50_eq
+DRAMP5_StrictIntervalDefinite,Bacteria,<=4 uM (Very potent),186,183,98,45,0.241935,0.139298,0.342723,0.215379,0.136248,0.298213,0.254806
+DRAMP5_StrictIntervalDefinite,Bacteria,4-16 uM (Potent),277,183,120,67,0.241877,0.15652,0.340963,0.26895,0.192621,0.337595,0.264159
+DRAMP5_StrictIntervalDefinite,Bacteria,16-64 uM (Moderate),132,183,91,20,0.151515,0.068966,0.23649,0.112088,0.051648,0.174725,0.12537
+DRAMP5_StrictIntervalDefinite,Bacteria,>64 uM (Weak),55,183,35,6,0.109091,0.0,0.250099,0.08,0.0,0.171429,0.05
+DRAMP5_StrictIntervalDefinite,Fungi,<=4 uM (Very potent),64,32,25,36,0.5625,0.337725,0.764721,0.504141,0.307778,0.692515,0.584077
+DRAMP5_StrictIntervalDefinite,Fungi,4-16 uM (Potent),81,32,41,22,0.271605,0.139769,0.474617,0.357724,0.227541,0.5,0.328014
+DRAMP5_StrictIntervalDefinite,Fungi,16-64 uM (Moderate),102,32,59,28,0.27451,0.117631,0.444468,0.202542,0.107895,0.306561,0.162698
+DRAMP5_StrictIntervalDefinite,Fungi,>64 uM (Weak),47,32,31,4,0.085106,0.0,0.204082,0.053763,0.0,0.139785,0.09375
+GRAMPAxHemolytik_ChemEntity,Bacteria,<=4 uM (Very potent),70,0,47,26,0.371429,0.232877,0.507187,0.291793,0.170213,0.420308,0.298319
+GRAMPAxHemolytik_ChemEntity,Bacteria,4-16 uM (Potent),83,0,55,22,0.26506,0.141021,0.4,0.272727,0.169697,0.387879,0.306011
+GRAMPAxHemolytik_ChemEntity,Bacteria,16-64 uM (Moderate),70,0,45,17,0.242857,0.111111,0.373706,0.202963,0.096259,0.321481,0.231915
+GRAMPAxHemolytik_ChemEntity,Bacteria,>64 uM (Weak),22,0,16,6,0.272727,0.0,0.555556,0.1875,0.0,0.375,0.235294
+GRAMPAxHemolytik_ChemEntity,Fungi,<=4 uM (Very potent),20,0,15,7,0.35,0.105263,0.6,0.3,0.1,0.566667,0.388889
+GRAMPAxHemolytik_ChemEntity,Fungi,4-16 uM (Potent),29,0,22,10,0.344828,0.105218,0.600132,0.272727,0.090909,0.454545,0.291667
+GRAMPAxHemolytik_ChemEntity,Fungi,16-64 uM (Moderate),51,0,37,9,0.176471,0.078431,0.283393,0.184685,0.067568,0.310811,0.179487
+GRAMPAxHemolytik_ChemEntity,Fungi,>64 uM (Weak),27,0,14,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+GRAMPAxHemolytik_SeqOnly,Bacteria,<=4 uM (Very potent),204,0,86,56,0.27451,0.161585,0.442148,0.30499,0.213309,0.399192,0.311736
+GRAMPAxHemolytik_SeqOnly,Bacteria,4-16 uM (Potent),238,0,120,67,0.281513,0.203219,0.380763,0.320973,0.239611,0.398031,0.314535
+GRAMPAxHemolytik_SeqOnly,Bacteria,16-64 uM (Moderate),177,0,103,34,0.19209,0.128328,0.256109,0.201543,0.131467,0.273485,0.180044
+GRAMPAxHemolytik_SeqOnly,Bacteria,>64 uM (Weak),96,0,54,6,0.0625,0.0,0.153193,0.041667,0.0,0.101852,0.049751
+GRAMPAxHemolytik_SeqOnly,Fungi,<=4 uM (Very potent),47,0,29,21,0.446809,0.232558,0.63049,0.310345,0.155172,0.465517,0.39899
+GRAMPAxHemolytik_SeqOnly,Fungi,4-16 uM (Potent),76,0,49,19,0.25,0.119375,0.4,0.265306,0.153061,0.387755,0.276786
+GRAMPAxHemolytik_SeqOnly,Fungi,16-64 uM (Moderate),107,0,70,21,0.196262,0.127447,0.279593,0.235531,0.142669,0.337962,0.211712
+GRAMPAxHemolytik_SeqOnly,Fungi,>64 uM (Weak),78,0,48,3,0.038462,0.0,0.082192,0.046875,0.0,0.109375,0.029762

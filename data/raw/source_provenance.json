@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "total_raw_mb": 11.765,
+  "sources": [
+    {
+      "filename": "dramp5_general_amps.xlsx",
+      "source_name": "DRAMP 5.0 General AMPs",
+      "doi": "10.5281/zenodo.22885950",
+      "license": "CC-BY-4.0",
+      "url": "https://zenodo.org/api/records/22885950/files/general_amps.xlsx/content",
+      "bytes": 2960502,
+      "sha256": "1f376e89596a01e0a186258ada2d2c29bcde2e520abfe2969a618b824958f25e",
+      "accessed_utc": "2026-11-30T03:29:01Z"
+    },
+    {
+      "filename": "dramp5_expanded_amps.xlsx",
+      "source_name": "DRAMP 5.0 Expanded AMPs",
+      "doi": "10.5281/zenodo.22885950",
+      "license": "CC-BY-4.0",
+      "url": "https://zenodo.org/api/records/22885950/files/expanded_amps.xlsx/content",
+      "bytes": 76899,
+      "sha256": "28d3744a407317028e1a9f85dbd94f6aba4cb688a3b15586b35022b1aa06c62c",
+      "accessed_utc": "2026-11-30T03:29:01Z"
+    },
+    {
+      "filename": "dramp5_stability_amps.xlsx",
+      "source_name": "DRAMP 5.0 Stability AMPs",
+      "doi": "10.5281/zenodo.22885950",
+      "license": "CC-BY-4.0",
+      "url": "https://zenodo.org/api/records/22885950/files/stability_amps.xlsx/content",
+      "bytes": 26756,
+      "sha256": "00bda3b06868516258b9b58d17053a998c7ffd337bb55569b2a91d747ccf8857",
+      "accessed_utc": "2026-11-30T03:29:01Z"
+    },
+    {
+      "filename": "dramp5_clinical_amps.xlsx",
+      "source_name": "DRAMP 5.0 Clinical AMPs",
+      "doi": "10.5281/zenodo.22885950",
+      "license": "CC-BY-4.0",
+      "url": "https://zenodo.org/api/records/22885950/files/clinical_amps.xlsx/content",
+      "bytes": 34847,
+      "sha256": "3820c74d21c147fb7d8b0bc22eb669783f52a8bc16533d1170e84ea0d4572d88",
+      "accessed_utc": "2026-11-30T03:29:01Z"
+    },
+    {
+      "filename": "dramp5_specific_amps.xlsx",
+      "source_name": "DRAMP 5.0 Specific AMPs",
+      "doi": "10.5281/zenodo.22885950",
+      "license": "CC-BY-4.0",
+      "url": "https://zenodo.org/api/records/22885950/files/specific_amps.xlsx/content",
+      "bytes": 863011,
+      "sha256": "c09b91f9ae65fa955f0a286ee3160701d5700d1af6e19d623b9f0c93965b9823",
+      "accessed_utc": "2026-11-30T03:29:01Z"
+    },
+    {
+      "filename": "grampa.csv",
+      "source_name": "GRAMPA Multi-Database Quantitative MIC Corpus",
+      "doi": "10.1101/692681",
+      "license": "Upstream GitHub public repository (not redistributed)",
+      "url": "https://raw.githubusercontent.com/zswitten/Antimicrobial-Peptides/master/data/grampa.csv",
+      "bytes": 7830941,
+      "sha256": "9e33122afb3bdd169e8bed620b1040bf1601d60cf25b6c8c8d9870bf37522b6f",
+      "accessed_utc": "2026-11-30T03:29:01Z"
+    },
+    {
+      "filename": "hemolytik_v1.zip",
+      "source_name": "Hemolytik Hemolytic Peptide Database",
+      "doi": "10.5281/zenodo.20079981",
+      "license": "MIT",
+      "url": "https://zenodo.org/api/records/20079981/files/Manish-IIITD-repository/Hemolytik-v1.zip/content",
+      "bytes": 543907,
+      "sha256": "a26fa4c2f72d786ce14bf63bebb639a4c1b851031775a5ee88181db8c4a2eb9e",
+      "accessed_utc": "2026-11-30T03:29:01Z"
+    }
+  ]
+}

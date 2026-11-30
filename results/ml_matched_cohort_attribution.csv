@@ -1,0 +1,4 @@
+task,intervention_arm,n_test_fixed,mean_n_train_per_fold,r2,r2_ci_low,r2_ci_high,rmse,spearman,calib_intercept,calib_slope,delta_r2_sizeMatched_minus_homPruned,delta_r2_hom_ci_low,delta_r2_hom_ci_high,delta_r2_full_minus_sizeMatched,delta_r2_size_ci_low,delta_r2_size_ci_high
+GRAMPA_MIC_log10uM,1_Full_CC80_Train_With_50pct_Homologs,28020,22416.0,0.231371,0.189919,0.273092,0.701422,0.470024,-0.0779,1.0703,0.131579,0.093827,0.17514,-0.000667,-0.014064,0.01357
+GRAMPA_MIC_log10uM,2_SizeMatched_RandomPruned_Control_With_Homologs,28020,5279.6,0.232038,0.182467,0.280585,0.701118,0.46126,-0.0597,1.0536,0.131579,0.093827,0.17514,-0.000667,-0.014064,0.01357
+GRAMPA_MIC_log10uM,3_HomologPruned_Zero_ge50pct_or_ED3_In_Train,28020,5279.6,0.100458,0.051908,0.153543,0.758808,0.351775,0.2273,0.7325,0.131579,0.093827,0.17514,-0.000667,-0.014064,0.01357

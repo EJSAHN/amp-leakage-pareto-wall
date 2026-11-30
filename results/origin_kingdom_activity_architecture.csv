@@ -1,0 +1,7 @@
+origin_class,cohort_type,n_unique_chem_entities,n_unique_sequences,n_cc80_clusters,antifungal_tag_rate_raw,antifungal_tag_rate_cc80_eq,antifungal_tag_cc80_ci_low,antifungal_tag_cc80_ci_high,antibacterial_tag_rate_raw,antibacterial_tag_rate_cc80_eq,antibacterial_tag_cc80_ci_low,antibacterial_tag_cc80_ci_high,cys_rich_seq_proxy_rate,median_seq_len
+Plant,DRAMP5_ActivityTag_Annotation_Prevalence,882,881,573,0.612245,0.736185,0.700346,0.772717,0.166667,0.156459,0.126743,0.18601,0.801587,47.0
+Amphibian,DRAMP5_ActivityTag_Annotation_Prevalence,1425,1418,549,0.297544,0.257285,0.224942,0.293669,0.662456,0.648029,0.605648,0.685687,0.002807,24.0
+Arthropod_Insect,DRAMP5_ActivityTag_Annotation_Prevalence,713,713,414,0.315568,0.323406,0.280855,0.36561,0.753156,0.729052,0.689295,0.770007,0.349229,36.0
+Mammal_Vertebrate,DRAMP5_ActivityTag_Annotation_Prevalence,887,885,557,0.196167,0.176781,0.147061,0.210194,0.632469,0.593652,0.555297,0.633875,0.466742,36.0
+Microbial,DRAMP5_ActivityTag_Annotation_Prevalence,407,406,306,0.071253,0.066176,0.040033,0.093158,0.815725,0.817674,0.778102,0.857254,0.142506,32.0
+Synthetic,DRAMP5_ActivityTag_Annotation_Prevalence,5225,5041,2070,0.068708,0.040064,0.032097,0.048371,0.253397,0.188044,0.171453,0.204298,0.029282,15.0

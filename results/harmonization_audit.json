@@ -1,0 +1,259 @@
+{
+  "schema_version": "2.0",
+  "dramp5": {
+    "dramp5_general_raw_rows": 12784,
+    "dramp5_blank_id_reconciled": 1,
+    "dramp5_canonical_20aa_rows": 10845,
+    "dramp5_unique_canonical_sequences": 10145,
+    "dramp5_unique_chem_entities": 10373,
+    "dramp5_sequences_with_multiple_chem_states": 208,
+    "dramp5_activity_typos_fixed": {
+      "Antimrobial": 401,
+      "Anitifungal": 36,
+      "fullwidth_comma": 38,
+      "ref_leaked_in_activity": 294
+    },
+    "dramp5_pub_year_parsed": 12240,
+    "dramp5_pub_year_le_2018_clean": 10776,
+    "dramp5_pub_year_ge_2019": 1439,
+    "dramp5_pub_year_spans_2018": 25,
+    "dramp5_hemolysis_states": {
+      "Untested_or_Unrecorded": 10029,
+      "Tested_Monotonic_Pct": 1033,
+      "Tested_Strict_HC50": 842,
+      "Tested_Qualitative_NoDose": 426,
+      "Tested_MHC_HC10_Secondary": 318,
+      "Tested_NoHem_Dose_Bound": 136
+    },
+    "dramp5_hemolysis_binary_hc50_50uM_counts": {
+      "toxic_1": 321,
+      "non_toxic_0": 1516,
+      "indeterminate_or_untested": 10947,
+      "endpoint_conflicts": 12
+    },
+    "dramp5_hemolysis_binary_sources": {
+      "Strict_HC50": 819,
+      "Monotonic_Pct_Bound": 764,
+      "MHC_HC10_gt50uM_Monotonic": 176,
+      "NoHem_Dose_Bound_ge50uM": 78
+    },
+    "dramp5_cytotoxicity_states": {
+      "Untested_or_Unrecorded": 10694,
+      "Tested_Quant_CC50_IC50": 1183,
+      "Tested_Qualitative_NoDose": 871,
+      "Tested_NoCyt_Dose_Bound": 36
+    },
+    "dramp5_origin_counts": {
+      "Synthetic": 7125,
+      "Amphibian": 1429,
+      "Other_Natural_or_Unknown": 1037,
+      "Mammal_Vertebrate": 941,
+      "Plant": 931,
+      "Arthropod_Insect": 727,
+      "Microbial": 594
+    },
+    "dramp5_parsed_target_assays_all_metrics": 14827,
+    "dramp5_parsed_target_assays_strict_mic": 13494,
+    "dramp5_parsed_assays_by_group": {
+      "Gram_Negative_Bacteria": 6773,
+      "Gram_Positive_Bacteria": 5848,
+      "Fungi_Yeast": 1401,
+      "Fungi_Filamentous_Plant": 559,
+      "Fungi_Filamentous_Opportunistic": 175,
+      "Fungi_Filamentous_Model_Saprophyte": 48,
+      "Oomycete_Plant_Pathogen": 23
+    },
+    "dramp5_parsed_assays_by_kingdom": {
+      "Bacteria": 12621,
+      "Fungi": 2183,
+      "Oomycete": 23
+    },
+    "dramp5_parsed_assays_censoring": {
+      "exact_point": 12498,
+      "right_censored": 1337,
+      "left_censored": 144,
+      "range": 849,
+      "approx": 0
+    },
+    "dramp5_clinical_catalog": {
+      "n_clinical_records": 96,
+      "mutually_exclusive_stage_counts": {
+        "Preclinical_or_Lead": 33,
+        "Phase_II": 20,
+        "Phase_III_Active_or_Unspecified": 13,
+        "Approved_or_In_Market": 12,
+        "Phase_I": 11,
+        "PhaseIII_Failed_or_Suspended": 5,
+        "Unknown": 2
+      },
+      "n_antifungal_indicated": 12,
+      "n_antibacterial_indicated": 53
+    }
+  },
+  "grampa": {
+    "grampa_raw_rows": 51345,
+    "grampa_non_microbial_cancer_cell_rows_excluded": 894,
+    "grampa_oomycete_rows_separated": 14,
+    "grampa_unmapped_target_rows_excluded": 4473,
+    "grampa_curated_rows": 45322,
+    "grampa_curated_rows_excl_dramp": 41181,
+    "grampa_unique_sequences": 6508,
+    "grampa_unique_chem_entities": 7674,
+    "grampa_by_database": {
+      "DBAASP": 33185,
+      "DRAMP": 4141,
+      "YADAMP": 3931,
+      "APD": 3246,
+      "DADP": 819
+    },
+    "grampa_by_target_group": {
+      "Gram_Negative_Bacteria": 21468,
+      "Gram_Positive_Bacteria": 18861,
+      "Fungi_Yeast": 3955,
+      "Fungi_Filamentous_Plant": 687,
+      "Fungi_Filamentous_Opportunistic": 283,
+      "Fungi_Filamentous_Model_Saprophyte": 68
+    }
+  },
+  "hemolytik": {
+    "hemolytik_raw_rows": 3142,
+    "hemolytik_canonical_all_rows": 2896,
+    "hemolytik_canonical_natural_aa_rows": 2879,
+    "hemolytik_unique_sequences": 1595,
+    "hemolytik_unique_chem_entities": 1758,
+    "hemolytik_states": {
+      "Tested_Monotonic_Pct": 1617,
+      "Tested_Strict_HC50": 637,
+      "Tested_Qualitative_NoDose": 397,
+      "Tested_MHC_HC10_Secondary": 184,
+      "Tested_NoHem_Dose_Bound": 44
+    },
+    "hemolytik_binary_hc50_50uM_counts": {
+      "toxic_1": 399,
+      "non_toxic_0": 1120,
+      "indeterminate_or_dosefree": 1360
+    }
+  },
+  "unified_unique_canonical_sequences": 14176,
+  "v2_curation_changes": {
+    "hem_untested_v1_count": 10047,
+    "hem_untested_v2_count": 10029,
+    "hem_rescued_explicit_negatives": 29,
+    "hem_newly_recognized_sentinels_e_g_ref_not_found": 11,
+    "cyt_untested_v1_count": 10771,
+    "cyt_untested_v2_count": 10694,
+    "cyt_rescued_explicit_negatives": 84,
+    "cyt_newly_recognized_sentinels": 7,
+    "pub_year_changed_rows_vs_v1": 389,
+    "pub_year_crossed_2018_from_le_to_gt": 5,
+    "spot_check_records": {
+      "DRAMP04011": {
+        "hem_tested": 1,
+        "hem_state": "Tested_Strict_HC50",
+        "hem_binary_hc50_50uM": 0.0,
+        "cyt_tested": 0,
+        "cyt_state": "Untested_or_Unrecorded",
+        "pub_year": 2006,
+        "pub_year_spans_2018": 0
+      },
+      "DRAMP31914": {
+        "hem_tested": 1,
+        "hem_state": "Tested_Strict_HC50",
+        "hem_binary_hc50_50uM": 0.0,
+        "cyt_tested": 1,
+        "cyt_state": "Tested_Quant_CC50_IC50",
+        "pub_year": 2015,
+        "pub_year_spans_2018": 0
+      },
+      "DRAMP02427": {
+        "hem_tested": 1,
+        "hem_state": "Tested_Monotonic_Pct",
+        "hem_binary_hc50_50uM": null,
+        "cyt_tested": 0,
+        "cyt_state": "Untested_or_Unrecorded",
+        "pub_year": 2011,
+        "pub_year_spans_2018": 0
+      },
+      "DRAMP02428": {
+        "hem_tested": 1,
+        "hem_state": "Tested_Monotonic_Pct",
+        "hem_binary_hc50_50uM": null,
+        "cyt_tested": 0,
+        "cyt_state": "Untested_or_Unrecorded",
+        "pub_year": 2011,
+        "pub_year_spans_2018": 0
+      },
+      "DRAMP03024": {
+        "hem_tested": 1,
+        "hem_state": "Tested_Monotonic_Pct",
+        "hem_binary_hc50_50uM": 0.0,
+        "cyt_tested": 0,
+        "cyt_state": "Untested_or_Unrecorded",
+        "pub_year": 1995,
+        "pub_year_spans_2018": 0
+      },
+      "DRAMP21337": {
+        "hem_tested": 1,
+        "hem_state": "Tested_Strict_HC50",
+        "hem_binary_hc50_50uM": 0.0,
+        "cyt_tested": 1,
+        "cyt_state": "Tested_Qualitative_NoDose",
+        "pub_year": 2019,
+        "pub_year_spans_2018": 0
+      },
+      "DRAMP33694": {
+        "hem_tested": 1,
+        "hem_state": "Tested_NoHem_Dose_Bound",
+        "hem_binary_hc50_50uM": 0.0,
+        "cyt_tested": 1,
+        "cyt_state": "Tested_Quant_CC50_IC50",
+        "pub_year": 2020,
+        "pub_year_spans_2018": 0
+      },
+      "DRAMP39048": {
+        "hem_tested": 0,
+        "hem_state": "Untested_or_Unrecorded",
+        "hem_binary_hc50_50uM": null,
+        "cyt_tested": 1,
+        "cyt_state": "Tested_Quant_CC50_IC50",
+        "pub_year": 2016,
+        "pub_year_spans_2018": 0
+      },
+      "DRAMP39022": {
+        "hem_tested": 1,
+        "hem_state": "Tested_Monotonic_Pct",
+        "hem_binary_hc50_50uM": 0.0,
+        "cyt_tested": 0,
+        "cyt_state": "Untested_or_Unrecorded",
+        "pub_year": 2019,
+        "pub_year_spans_2018": 0
+      },
+      "DRAMP30344": {
+        "hem_tested": 0,
+        "hem_state": "Untested_or_Unrecorded",
+        "hem_binary_hc50_50uM": null,
+        "cyt_tested": 1,
+        "cyt_state": "Tested_Qualitative_NoDose",
+        "pub_year": 2020,
+        "pub_year_spans_2018": 0
+      },
+      "DRAMP29092": {
+        "hem_tested": 1,
+        "hem_state": "Tested_Monotonic_Pct",
+        "hem_binary_hc50_50uM": 0.0,
+        "cyt_tested": 1,
+        "cyt_state": "Tested_Qualitative_NoDose",
+        "pub_year": 2015,
+        "pub_year_spans_2018": 1
+      }
+    },
+    "spot_check_DRAMP29092_assay_years_by_kingdom": {
+      "Bacteria": [
+        2015
+      ],
+      "Fungi": [
+        2020
+      ]
+    }
+  }
+}

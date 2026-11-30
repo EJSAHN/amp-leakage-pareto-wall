@@ -1,0 +1,16 @@
+# Raw and curated archives (downloaded reproducibly by code/01_fetch_amp_sources.py)
+data_raw/
+data_curated/
+*.parquet
+!protocol/frozen_cv_folds.parquet
+*.npz
+results/ml_oof_audit.csv
+
+# Python / OS artifacts
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.pytest_cache/
+.DS_Store
+Thumbs.db

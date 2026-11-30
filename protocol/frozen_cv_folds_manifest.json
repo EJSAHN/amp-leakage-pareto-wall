@@ -1,0 +1,609 @@
+{
+  "schema_version": "4.0_portable_frozen_cv_folds",
+  "seed": 20261130,
+  "n_splits_total": 49,
+  "total_fold_rows": 435853,
+  "frozen_cv_folds_parquet_sha256": "bf53315a1b5d6c4445f32c88bb363b606aa176787dc18ba045947393c6a96669",
+  "preanalysis_protocol_sha256_lf": "45e5a7cf155b860770ac6675b1ccf05c4c14720e5c9896541cc2cb449c587954",
+  "major_revision_addendum_sha256_lf": "58deccdce67f9b32457b394af113c0400f29680404618f69770d56ec0fbc85c2",
+  "generation_environment": {
+    "python": "3.10.19",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "scipy": "1.15.2",
+    "scikit_learn": "1.7.2",
+    "statsmodels": "0.14.6",
+    "numba": "0.63.1"
+  },
+  "splits": {
+    "GRAMPA_MIC_log10uM::00_RawAssayRow_Random5CV": {
+      "n_rows": 45322,
+      "group_col": "None_Random",
+      "fold_counts": [
+        9065,
+        9065,
+        9064,
+        9064,
+        9064
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "GRAMPA_MIC_log10uM::0a_Pair_Random5CV": {
+      "n_rows": 28020,
+      "group_col": "None_Random",
+      "fold_counts": [
+        5604,
+        5604,
+        5604,
+        5604,
+        5604
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "GRAMPA_MIC_log10uM::1a_PeptideID_Blocked5CV": {
+      "n_rows": 28020,
+      "group_col": "sequence",
+      "fold_counts": [
+        5604,
+        5604,
+        5604,
+        5604,
+        5604
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "GRAMPA_MIC_log10uM::1b_ED1_Blocked5CV": {
+      "n_rows": 28020,
+      "group_col": "ed1_cluster",
+      "fold_counts": [
+        5604,
+        5604,
+        5604,
+        5604,
+        5604
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "GRAMPA_MIC_log10uM::1c_CC80_Blocked5CV": {
+      "n_rows": 28020,
+      "group_col": "cc80_cluster",
+      "fold_counts": [
+        5604,
+        5604,
+        5604,
+        5604,
+        5604
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "GRAMPA_MIC_log10uM::2a_HC50_Greedy5CV": {
+      "n_rows": 28020,
+      "group_col": "hc50_cluster",
+      "fold_counts": [
+        5604,
+        5604,
+        5604,
+        5604,
+        5604
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "GRAMPA_MIC_log10uM::2c_HC40_Greedy5CV": {
+      "n_rows": 28020,
+      "group_col": "hc40_cluster",
+      "fold_counts": [
+        5604,
+        5604,
+        5604,
+        5604,
+        5604
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "DRAMP5_StrictMIC_log10uM::0a_Pair_Random5CV": {
+      "n_rows": 8396,
+      "group_col": "None_Random",
+      "fold_counts": [
+        1680,
+        1679,
+        1679,
+        1679,
+        1679
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "DRAMP5_StrictMIC_log10uM::1a_PeptideID_Blocked5CV": {
+      "n_rows": 8396,
+      "group_col": "sequence",
+      "fold_counts": [
+        1680,
+        1679,
+        1679,
+        1679,
+        1679
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "DRAMP5_StrictMIC_log10uM::1b_ED1_Blocked5CV": {
+      "n_rows": 8396,
+      "group_col": "ed1_cluster",
+      "fold_counts": [
+        1680,
+        1679,
+        1679,
+        1679,
+        1679
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "DRAMP5_StrictMIC_log10uM::1c_CC80_Blocked5CV": {
+      "n_rows": 8396,
+      "group_col": "cc80_cluster",
+      "fold_counts": [
+        1680,
+        1679,
+        1679,
+        1679,
+        1679
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "DRAMP5_StrictMIC_log10uM::2a_HC50_Greedy5CV": {
+      "n_rows": 8396,
+      "group_col": "hc50_cluster",
+      "fold_counts": [
+        1680,
+        1679,
+        1679,
+        1679,
+        1679
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "DRAMP5_StrictMIC_log10uM::2c_HC40_Greedy5CV": {
+      "n_rows": 8396,
+      "group_col": "hc40_cluster",
+      "fold_counts": [
+        1680,
+        1679,
+        1679,
+        1679,
+        1679
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Hemolysis_StrictHC50_le50uM::0_UniquePep_Random5CV": {
+      "n_rows": 1432,
+      "group_col": "None_Random",
+      "fold_counts": [
+        287,
+        287,
+        286,
+        286,
+        286
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Hemolysis_StrictHC50_le50uM::1a_ED1_Blocked5CV": {
+      "n_rows": 1432,
+      "group_col": "ed1_cluster",
+      "fold_counts": [
+        287,
+        287,
+        286,
+        286,
+        286
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Hemolysis_StrictHC50_le50uM::1b_CC80_Blocked5CV": {
+      "n_rows": 1432,
+      "group_col": "cc80_cluster",
+      "fold_counts": [
+        287,
+        287,
+        286,
+        286,
+        286
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Hemolysis_StrictHC50_le50uM::2a_HC50_Greedy5CV": {
+      "n_rows": 1432,
+      "group_col": "hc50_cluster",
+      "fold_counts": [
+        287,
+        287,
+        286,
+        286,
+        286
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Hemolysis_StrictHC50_le50uM::2c_HC40_Greedy5CV": {
+      "n_rows": 1432,
+      "group_col": "hc40_cluster",
+      "fold_counts": [
+        287,
+        287,
+        286,
+        286,
+        286
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antifungal_MIC16_GRAMPA::0_UniquePep_Random5CV": {
+      "n_rows": 2214,
+      "group_col": "None_Random",
+      "fold_counts": [
+        443,
+        443,
+        443,
+        443,
+        442
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antifungal_MIC16_GRAMPA::1a_ED1_Blocked5CV": {
+      "n_rows": 2214,
+      "group_col": "ed1_cluster",
+      "fold_counts": [
+        443,
+        443,
+        443,
+        443,
+        442
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antifungal_MIC16_GRAMPA::1b_CC80_Blocked5CV": {
+      "n_rows": 2214,
+      "group_col": "cc80_cluster",
+      "fold_counts": [
+        443,
+        443,
+        443,
+        443,
+        442
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antifungal_MIC16_GRAMPA::2a_HC50_Greedy5CV": {
+      "n_rows": 2214,
+      "group_col": "hc50_cluster",
+      "fold_counts": [
+        443,
+        443,
+        443,
+        443,
+        442
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antifungal_MIC16_GRAMPA::2c_HC40_Greedy5CV": {
+      "n_rows": 2214,
+      "group_col": "hc40_cluster",
+      "fold_counts": [
+        443,
+        443,
+        443,
+        443,
+        442
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antibacterial_MIC16_GRAMPA::0_UniquePep_Random5CV": {
+      "n_rows": 6295,
+      "group_col": "None_Random",
+      "fold_counts": [
+        1259,
+        1259,
+        1259,
+        1259,
+        1259
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antibacterial_MIC16_GRAMPA::1a_ED1_Blocked5CV": {
+      "n_rows": 6295,
+      "group_col": "ed1_cluster",
+      "fold_counts": [
+        1259,
+        1259,
+        1259,
+        1259,
+        1259
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antibacterial_MIC16_GRAMPA::1b_CC80_Blocked5CV": {
+      "n_rows": 6295,
+      "group_col": "cc80_cluster",
+      "fold_counts": [
+        1259,
+        1259,
+        1259,
+        1259,
+        1259
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antibacterial_MIC16_GRAMPA::2a_HC50_Greedy5CV": {
+      "n_rows": 6295,
+      "group_col": "hc50_cluster",
+      "fold_counts": [
+        1259,
+        1259,
+        1259,
+        1259,
+        1259
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antibacterial_MIC16_GRAMPA::2c_HC40_Greedy5CV": {
+      "n_rows": 6295,
+      "group_col": "hc40_cluster",
+      "fold_counts": [
+        1259,
+        1259,
+        1259,
+        1259,
+        1259
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antifungal_StrictMIC16_DRAMP5::0_UniquePep_Random5CV": {
+      "n_rows": 793,
+      "group_col": "None_Random",
+      "fold_counts": [
+        159,
+        159,
+        159,
+        158,
+        158
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antifungal_StrictMIC16_DRAMP5::1a_ED1_Blocked5CV": {
+      "n_rows": 793,
+      "group_col": "ed1_cluster",
+      "fold_counts": [
+        159,
+        159,
+        159,
+        158,
+        158
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antifungal_StrictMIC16_DRAMP5::1b_CC80_Blocked5CV": {
+      "n_rows": 793,
+      "group_col": "cc80_cluster",
+      "fold_counts": [
+        159,
+        159,
+        159,
+        158,
+        158
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antifungal_StrictMIC16_DRAMP5::2a_HC50_Greedy5CV": {
+      "n_rows": 793,
+      "group_col": "hc50_cluster",
+      "fold_counts": [
+        159,
+        159,
+        159,
+        158,
+        158
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antifungal_StrictMIC16_DRAMP5::2c_HC40_Greedy5CV": {
+      "n_rows": 793,
+      "group_col": "hc40_cluster",
+      "fold_counts": [
+        159,
+        159,
+        159,
+        158,
+        158
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antibacterial_StrictMIC16_DRAMP5::0_UniquePep_Random5CV": {
+      "n_rows": 1354,
+      "group_col": "None_Random",
+      "fold_counts": [
+        271,
+        271,
+        271,
+        271,
+        270
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antibacterial_StrictMIC16_DRAMP5::1a_ED1_Blocked5CV": {
+      "n_rows": 1354,
+      "group_col": "ed1_cluster",
+      "fold_counts": [
+        271,
+        271,
+        271,
+        271,
+        270
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antibacterial_StrictMIC16_DRAMP5::1b_CC80_Blocked5CV": {
+      "n_rows": 1354,
+      "group_col": "cc80_cluster",
+      "fold_counts": [
+        271,
+        271,
+        271,
+        271,
+        270
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antibacterial_StrictMIC16_DRAMP5::2a_HC50_Greedy5CV": {
+      "n_rows": 1354,
+      "group_col": "hc50_cluster",
+      "fold_counts": [
+        271,
+        271,
+        271,
+        271,
+        270
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AssayedOnly_Antibacterial_StrictMIC16_DRAMP5::2c_HC40_Greedy5CV": {
+      "n_rows": 1354,
+      "group_col": "hc40_cluster",
+      "fold_counts": [
+        271,
+        271,
+        271,
+        271,
+        270
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AnnotationTag_Antifungal_DRAMP5::0_UniquePep_Random5CV": {
+      "n_rows": 10145,
+      "group_col": "None_Random",
+      "fold_counts": [
+        2029,
+        2029,
+        2029,
+        2029,
+        2029
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AnnotationTag_Antifungal_DRAMP5::1a_ED1_Blocked5CV": {
+      "n_rows": 10145,
+      "group_col": "ed1_cluster",
+      "fold_counts": [
+        2029,
+        2029,
+        2029,
+        2029,
+        2029
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AnnotationTag_Antifungal_DRAMP5::1b_CC80_Blocked5CV": {
+      "n_rows": 10145,
+      "group_col": "cc80_cluster",
+      "fold_counts": [
+        2029,
+        2029,
+        2029,
+        2029,
+        2029
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AnnotationTag_Antifungal_DRAMP5::2a_HC50_Greedy5CV": {
+      "n_rows": 10145,
+      "group_col": "hc50_cluster",
+      "fold_counts": [
+        2029,
+        2029,
+        2029,
+        2029,
+        2029
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AnnotationTag_Antifungal_DRAMP5::2c_HC40_Greedy5CV": {
+      "n_rows": 10145,
+      "group_col": "hc40_cluster",
+      "fold_counts": [
+        2029,
+        2029,
+        2029,
+        2029,
+        2029
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AnnotationTag_Antibacterial_DRAMP5::0_UniquePep_Random5CV": {
+      "n_rows": 10145,
+      "group_col": "None_Random",
+      "fold_counts": [
+        2029,
+        2029,
+        2029,
+        2029,
+        2029
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AnnotationTag_Antibacterial_DRAMP5::1a_ED1_Blocked5CV": {
+      "n_rows": 10145,
+      "group_col": "ed1_cluster",
+      "fold_counts": [
+        2029,
+        2029,
+        2029,
+        2029,
+        2029
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AnnotationTag_Antibacterial_DRAMP5::1b_CC80_Blocked5CV": {
+      "n_rows": 10145,
+      "group_col": "cc80_cluster",
+      "fold_counts": [
+        2029,
+        2029,
+        2029,
+        2029,
+        2029
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AnnotationTag_Antibacterial_DRAMP5::2a_HC50_Greedy5CV": {
+      "n_rows": 10145,
+      "group_col": "hc50_cluster",
+      "fold_counts": [
+        2029,
+        2029,
+        2029,
+        2029,
+        2029
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "AnnotationTag_Antibacterial_DRAMP5::2c_HC40_Greedy5CV": {
+      "n_rows": 10145,
+      "group_col": "hc40_cluster",
+      "fold_counts": [
+        2029,
+        2029,
+        2029,
+        2029,
+        2029
+      ],
+      "cross_fold_group_leakage": 0
+    },
+    "Analysis4_PU_FullCorpus::FullCorpus_CC80_Blocked5CV": {
+      "n_rows": 10145,
+      "group_col": "cc80_cluster",
+      "fold_counts": [
+        2029,
+        2029,
+        2029,
+        2029,
+        2029
+      ],
+      "cross_fold_group_leakage": 0
+    }
+  }
+}

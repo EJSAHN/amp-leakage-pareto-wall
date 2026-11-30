@@ -1,0 +1,121 @@
+{
+  "hem_untested_v1_count": 10047,
+  "hem_untested_v2_count": 10029,
+  "hem_rescued_explicit_negatives": 29,
+  "hem_newly_recognized_sentinels_e_g_ref_not_found": 11,
+  "cyt_untested_v1_count": 10771,
+  "cyt_untested_v2_count": 10694,
+  "cyt_rescued_explicit_negatives": 84,
+  "cyt_newly_recognized_sentinels": 7,
+  "pub_year_changed_rows_vs_v1": 389,
+  "pub_year_crossed_2018_from_le_to_gt": 5,
+  "spot_check_records": {
+    "DRAMP04011": {
+      "hem_tested": 1,
+      "hem_state": "Tested_Strict_HC50",
+      "hem_binary_hc50_50uM": 0.0,
+      "cyt_tested": 0,
+      "cyt_state": "Untested_or_Unrecorded",
+      "pub_year": 2006,
+      "pub_year_spans_2018": 0
+    },
+    "DRAMP31914": {
+      "hem_tested": 1,
+      "hem_state": "Tested_Strict_HC50",
+      "hem_binary_hc50_50uM": 0.0,
+      "cyt_tested": 1,
+      "cyt_state": "Tested_Quant_CC50_IC50",
+      "pub_year": 2015,
+      "pub_year_spans_2018": 0
+    },
+    "DRAMP02427": {
+      "hem_tested": 1,
+      "hem_state": "Tested_Monotonic_Pct",
+      "hem_binary_hc50_50uM": null,
+      "cyt_tested": 0,
+      "cyt_state": "Untested_or_Unrecorded",
+      "pub_year": 2011,
+      "pub_year_spans_2018": 0
+    },
+    "DRAMP02428": {
+      "hem_tested": 1,
+      "hem_state": "Tested_Monotonic_Pct",
+      "hem_binary_hc50_50uM": null,
+      "cyt_tested": 0,
+      "cyt_state": "Untested_or_Unrecorded",
+      "pub_year": 2011,
+      "pub_year_spans_2018": 0
+    },
+    "DRAMP03024": {
+      "hem_tested": 1,
+      "hem_state": "Tested_Monotonic_Pct",
+      "hem_binary_hc50_50uM": 0.0,
+      "cyt_tested": 0,
+      "cyt_state": "Untested_or_Unrecorded",
+      "pub_year": 1995,
+      "pub_year_spans_2018": 0
+    },
+    "DRAMP21337": {
+      "hem_tested": 1,
+      "hem_state": "Tested_Strict_HC50",
+      "hem_binary_hc50_50uM": 0.0,
+      "cyt_tested": 1,
+      "cyt_state": "Tested_Qualitative_NoDose",
+      "pub_year": 2019,
+      "pub_year_spans_2018": 0
+    },
+    "DRAMP33694": {
+      "hem_tested": 1,
+      "hem_state": "Tested_NoHem_Dose_Bound",
+      "hem_binary_hc50_50uM": 0.0,
+      "cyt_tested": 1,
+      "cyt_state": "Tested_Quant_CC50_IC50",
+      "pub_year": 2020,
+      "pub_year_spans_2018": 0
+    },
+    "DRAMP39048": {
+      "hem_tested": 0,
+      "hem_state": "Untested_or_Unrecorded",
+      "hem_binary_hc50_50uM": null,
+      "cyt_tested": 1,
+      "cyt_state": "Tested_Quant_CC50_IC50",
+      "pub_year": 2016,
+      "pub_year_spans_2018": 0
+    },
+    "DRAMP39022": {
+      "hem_tested": 1,
+      "hem_state": "Tested_Monotonic_Pct",
+      "hem_binary_hc50_50uM": 0.0,
+      "cyt_tested": 0,
+      "cyt_state": "Untested_or_Unrecorded",
+      "pub_year": 2019,
+      "pub_year_spans_2018": 0
+    },
+    "DRAMP30344": {
+      "hem_tested": 0,
+      "hem_state": "Untested_or_Unrecorded",
+      "hem_binary_hc50_50uM": null,
+      "cyt_tested": 1,
+      "cyt_state": "Tested_Qualitative_NoDose",
+      "pub_year": 2020,
+      "pub_year_spans_2018": 0
+    },
+    "DRAMP29092": {
+      "hem_tested": 1,
+      "hem_state": "Tested_Monotonic_Pct",
+      "hem_binary_hc50_50uM": 0.0,
+      "cyt_tested": 1,
+      "cyt_state": "Tested_Qualitative_NoDose",
+      "pub_year": 2015,
+      "pub_year_spans_2018": 1
+    }
+  },
+  "spot_check_DRAMP29092_assay_years_by_kingdom": {
+    "Bacteria": [
+      2015
+    ],
+    "Fungi": [
+      2020
+    ]
+  }
+}
