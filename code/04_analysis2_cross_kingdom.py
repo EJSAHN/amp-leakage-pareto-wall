@@ -1,17 +1,12 @@
-"""Step 04 (Major Revision v2 — Analysis 2): Cross-Kingdom Activity Transfer Audit
-(Gram-Negative <-> Gram-Positive <-> Yeast <-> Opportunistic Molds <-> Plant Filamentous Fungi)
-across GRAMPA (incl. DRAMP-excluded corroboration) and DRAMP 5.0 (strict MIC endpoints).
+"""Step 04 (Analysis 2): Cross-kingdom antimicrobial activity transfer.
 
-Major Revision v2 fixes:
-  - R4: Explicitly excludes the anchor species (e.g., E. coli or S. aureus) from destination
-        groups in species-to-group transfer and requires >=1 distinct destination species.
-  - R8: Strict interval-definite binary retention (definite <=16 / <=32 uM vs >cutoff,
-        counting indeterminate entries) alongside clearly labeled 2x/0.5x point-substitution sensitivity.
-  - R12a: Primary paired comparisons keyed on 5-part `chem_entity_key` (with sequence-only and
-        GRAMPA-excluding-DRAMP sensitivities) and strict `is_mic_metric == 1` in DRAMP 5.0.
-  - R5 & R7: Separates annotation-tag prevalence from paired bacteria-vs-fungi MIC cohorts,
-        exports BOTH unweighted and CC80-equal cluster-bootstrap CIs, adds direct adjusted
-        origin contrasts vs. Plant, and computes explicit Holm-Bonferroni & BH-FDR q-values.
+Quantifies anchor-excluded E. coli and S. aureus potency transfer across
+Gram-negative bacteria, Gram-positive bacteria, yeasts, opportunistic molds,
+and plant-pathogenic filamentous fungi in GRAMPA (full and DRAMP-excluded) and
+DRAMP 5.0 (interval-definite MIC-family assays) on five-part recorded
+chemistry-category keys, separates origin activity-tag prevalence from paired
+MIC strata with Holm-adjusted contrasts, and estimates cross-target
+Empirical-Bayes discordance.
 """
 
 from __future__ import annotations
@@ -74,7 +69,7 @@ def compute_paired_transfer(
 ) -> list[dict[str, Any]]:
     """Quantify potency transfer from reference target to each destination target.
 
-    R4 guarantee: when ref_filter_col == 'target_species' and target_col == 'target_group',
+    Anchor-exclusion rule: when ref_filter_col == 'target_species' and target_col == 'target_group',
     the anchor species `ref_val` is ALWAYS excluded from destination rows so within-group
     transfer measures ONLY distinct destination species (returns [] if only anchor exists).
     """
@@ -107,7 +102,7 @@ def compute_paired_transfer(
             continue
 
         dst_rows = pair_df.loc[pair_df[target_col] == tv]
-        # R4 FIX: Explicitly exclude the anchor species itself from destination target groups!
+        # FIX: Explicitly exclude the anchor species itself from destination target groups
         if ref_filter_col == "target_species" and "target_species" in dst_rows.columns:
             dst_rows = dst_rows.loc[dst_rows["target_species"] != ref_val]
         if len(dst_rows) == 0 or ("target_species" in dst_rows.columns and dst_rows["target_species"].nunique() == 0):
@@ -156,7 +151,7 @@ def compute_paired_transfer(
         boot_delta_cc = fast_cluster_bootstrap_mean_ci(m["delta_log10"].to_numpy(), cl_m, equal_cluster_weight=True, n_boot=1000, seed=SEED + 1)
         boot_rho = fast_cluster_bootstrap_spearman_ci(m["ref_log10_mic"].to_numpy(), m["dst_log10_mic"].to_numpy(), cl_m, n_boot=1000, seed=SEED + 2)
 
-        # Active-at-reference retention & delta (strictly definite binary endpoints when interval-definite!)
+        # Active-at-reference retention & delta (strictly definite binary endpoints when interval-definite)
         act_m = m.loc[(m["ref_active"] == 1.0) & (m["dst_active"].notna())].copy()
         n_act = int(len(act_m))
         if n_act >= 10:
@@ -281,7 +276,7 @@ def main() -> None:
         )
     )
 
-    # 1. GRAMPA Cross-Kingdom Transfer Matrix (chem_entity_key primary + GRAMPA excl DRAMP + sequence sensitivity!)
+    # 1. GRAMPA Cross-Kingdom Transfer Matrix (chem_entity_key primary + GRAMPA excl DRAMP + sequence sensitivity)
     g_m = grampa_df.merge(seq_info, on="sequence", how="inner")
     g_m_nodramp = g_m.loc[g_m["is_from_dramp"] == 0].copy()
 
@@ -310,7 +305,7 @@ def main() -> None:
     g_sp_transfer = compute_paired_transfer(g_m, "target_species", "Escherichia coli", "target_species", fung_species_g, "GRAMPA_Species_ChemEntity", entity_col="chem_entity_key")
     g_sp_transfer.extend(compute_paired_transfer(g_m, "target_species", "Staphylococcus aureus", "target_species", fung_species_g, "GRAMPA_Species_ChemEntity", entity_col="chem_entity_key"))
 
-    # 2. DRAMP 5.0 Cross-Kingdom Transfer (STRICT MIC ONLY, chem_entity_key, Interval-Definite vs Exact Point vs 2x Point-Subst!)
+    # 2. DRAMP 5.0 Cross-Kingdom Transfer (STRICT MIC ONLY, chem_entity_key, Interval-Definite vs Exact Point vs 2x Point-Subst)
     da_mic = dramp_assays.loc[
         (dramp_assays["is_canonical_20aa"] == 1)
         & (dramp_assays["is_mic_metric"] == 1)
@@ -323,11 +318,11 @@ def main() -> None:
     da_exact = da_mic.loc[da_mic["is_exact_uncensored"] == 1].copy()
     da_exact["log10_mic_uM"] = da_exact["log10_value_uM"]
 
-    # (b) Interval-Definite binary + midpoint/exact continuous MIC (R8 primary censoring-respecting rule!)
+    # (b) Interval-Definite binary + midpoint/exact continuous MIC (primary censoring-respecting rule)
     da_int = da_mic.copy()
     da_int["log10_mic_uM"] = da_int["log10_value_uM"]
 
-    # (c) Labeled 2x/0.5x point-substitution sensitivity (explicitly named sensitivity!)
+    # (c) Labeled 2x/0.5x point-substitution sensitivity (explicitly named sensitivity)
     da_subst = da_mic.copy()
     adj_val = da_subst["value_uM"].to_numpy(dtype=float).copy()
     adj_val[da_subst["is_right_censored"].to_numpy() == 1] *= 2.0
@@ -348,7 +343,7 @@ def main() -> None:
                 )
             )
 
-    # 3. Paired Bacteria-vs-Fungi MIC Cohort (DRAMP 5.0 strict MIC, chem_entity_key) + Direct Adjusted Origin Contrasts (R5 + R7!)
+    # 3. Paired Bacteria-vs-Fungi MIC Cohort (DRAMP 5.0 strict MIC, chem_entity_key) + Direct Adjusted Origin Contrasts
     d_bact = (
         da_exact.loc[da_exact["target_kingdom"] == "Bacteria"]
         .groupby("chem_entity_key", as_index=False)
@@ -418,12 +413,12 @@ def main() -> None:
                 "bact_active16_to_fung_retention16": round(ret_f, 6) if math.isfinite(ret_f) else float("nan"),
             })
 
-    # Direct Adjusted Origin Contrast & Biophysical Regression WITH Holm-Bonferroni & BH-FDR (R5 + R7!)
+    # Direct Adjusted Origin Contrast & Biophysical Regression WITH Holm-Bonferroni & BH-FDR
     ols_reg_rows: list[dict[str, Any]] = []
     bf_ols = bf_d.dropna(subset=["delta_fung_minus_bact", "net_charge_ph74", "eisenberg_hydro", "mu_h_alpha", "seq_len"]).copy()
     bf_ols["w_cc80"] = 1.0 / bf_ols["cc80_cluster"].map(bf_ols["cc80_cluster"].value_counts())
 
-    # Model A: Direct origin contrast vs Plant (primary origin family -> Holm-Bonferroni!)
+    # Model A: Direct origin contrast vs Plant (primary origin family -> Holm-Bonferroni)
     bf_orig = bf_ols.loc[bf_ols["origin_class"].isin(["Plant", "Amphibian", "Arthropod_Insect", "Mammal_Vertebrate", "Microbial", "Synthetic"])].copy()
     bf_orig["w_cc80"] = 1.0 / bf_orig["cc80_cluster"].map(bf_orig["cc80_cluster"].value_counts())
     f_orig = (
@@ -466,7 +461,7 @@ def main() -> None:
                 "n_cc80_clusters": int(dat["cc80_cluster"].nunique()),
             })
 
-    # 4. Separate Activity-Tag Annotation Prevalence by Origin (EXPLICITLY labeled Annotation Prevalence, NOT assayed activity!)
+    # 4. Separate Activity-Tag Annotation Prevalence by Origin (EXPLICITLY labeled Annotation Prevalence, NOT assayed activity)
     p_can = pep_df.loc[pep_df["is_canonical_20aa"] == 1].merge(
         cl_df[["sequence", "cc80_cluster", "hc50_cluster"]], on="sequence", how="inner"
     )
@@ -609,7 +604,7 @@ def main() -> None:
         (json.dumps(summary, indent=2) + "\n").encode("utf-8")
     )
 
-    print("\n=== GRAMPA E. coli -> Distinct Other Species/Groups (v2, NO self-inclusion!) ===")
+    print("\n=== GRAMPA E. coli -> Distinct Other Species/Groups (excluding self-inclusion) ===")
     sub_p = t_all_df.loc[(t_all_df["corpus"] == "GRAMPA_ChemEntity") & (t_all_df["reference_target"] == "Escherichia coli")]
     print(sub_p[["destination_target", "n_paired_entities", "n_ref_active_entities", "spearman_rho_raw", "delta_log10_all_raw", "active_delta_log10_raw", "retention16_raw", "retention16_cc80_eq", "retention16_species_eq"]].to_string(index=False))
     print("\n=== DRAMP 5.0 Strict MIC Interval-Definite E. coli -> Groups ===")
@@ -617,7 +612,7 @@ def main() -> None:
     print(sub_d[["destination_target", "n_paired_entities", "n_ref_active_entities", "n_ref_indeterminate", "n_dst_indeterminate", "retention16_raw", "retention16_cc80_eq"]].to_string(index=False))
     print("\n=== Origin Paired MIC Contrasts (StrictMIC_ExactPoint) ===")
     print(orig_df.loc[orig_df["cohort"] == "StrictMIC_ExactPoint", ["stratum", "n_chem_entities", "n_cc80_clusters", "mean_delta_fung_minus_bact_raw", "delta_raw_ci_low", "delta_raw_ci_high", "mean_delta_cc80_eq", "delta_cc80_ci_low", "delta_cc80_ci_high"]].to_string(index=False))
-    print(f"\n[04-v2] Analysis 2 complete in {time.time() - t0:.1f}s.")
+    print(f"\n[04] Analysis 2 complete in {time.time() - t0:.1f}s.")
 
 
 if __name__ == "__main__":

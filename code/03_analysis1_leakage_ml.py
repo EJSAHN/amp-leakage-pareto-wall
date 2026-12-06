@@ -1,21 +1,11 @@
-"""Step 03 (Major Revision v2 — Analysis 1): Sequence-Analog Leakage Audit,
-Unit-Matched ML Generalization, and Matched-Test-Cohort Controlled Attribution
-across DRAMP 5.0, GRAMPA, and Hemolytik.
+"""Step 03 (Analysis 1): Homology-leakage benchmarks and fixed-cohort ablation.
 
-Major Revision v2 fixes:
-  - R2: Replaces tag-absence-as-negative biological benchmarks with strictly
-        ASSAYED-ONLY quantitative binary tasks (strict HC50 <=50 uM hemolysis,
-        assayed-only antifungal/antibacterial <=16 uM vs >16 uM); renames full
-        DRAMP tag models explicitly as secondary 'AnnotationTag_*' prediction.
-  - R3: Uses strictly symmetric exact NW >=40% & ED <=3 edge graph.
-  - R11: Adds Matched-Test-Cohort Controlled Attribution (holding the exact test
-        cohort fixed while toggling >=50% training homologs vs training-size-matched
-        random removal), and reports median sequence length, Var(y), and regression
-        calibration intercept/slope for every cohort.
-  - R12: Uses per-assay [Ref.PMID] publication years excluding ambiguous records
-        spanning 2018, and selects top-15 target species strictly within <=2018 train.
-  - Full OOF export covering Track 1 (CC80, HC50, HC40, temporal) and Track 2
-        (CC80, HC50, HC40, temporal, external Hemolytik).
+Evaluates HistGBM, random forest, and L2 linear models across GRAMPA and
+DRAMP 5.0 quantitative MIC regression (Track 1), fixed-test-cohort
+homolog-removal ablation (n = 28,020 fixed test pairs), experimentally assayed
+binary hemolysis, antibacterial, and antifungal tasks (Track 2A/2B), secondary
+activity-tag benchmarks (Track 2C), CC80-blocked LOSO and cross-kingdom
+transfer, and retrospective assay-dated <=2018 -> 2019-2026 splits.
 """
 
 from __future__ import annotations
@@ -67,7 +57,7 @@ TEMPORAL_CUTOFF = 2018
 class ExactEdgeGraph:
     def __init__(self, n_seqs: int, npz_path: Path) -> None:
         npz = np.load(npz_path)
-        assert "symmetric_v2" in npz, "Expected symmetric_v2 exact_nw40_ed3_edges.npz!"
+        assert "symmetric_nw" in npz, "Expected symmetric_nw exact_nw40_ed3_edges.npz"
         u, v, d, ident = npz["u"], npz["v"], npz["d"], npz["ident"]
         u_sub, v_sub = npz["u_sub"], npz["v_sub"]
 
@@ -456,12 +446,12 @@ def run_matched_cohort_intervention(
     graph: ExactEdgeGraph,
     task_label: str = "GRAMPA_MIC_log10uM",
 ) -> list[dict[str, Any]]:
-    """R11 Controlled Attribution: hold the EXACT SAME test cohort fixed across
+    """Controlled Attribution: hold the EXACT SAME test cohort fixed across
     three training regimes:
       (1) Full CC80-blocked training set (contains >=50% cross-CC80 homologs)
       (2) Homolog-pruned training set (removes ALL training seqs >=50% or ED<=3 to test fold)
       (3) Training-size-matched random-pruned control (removes same count of random training seqs)
-    Separates pure homology-leakage causal effect from training-size and population-shift effects!
+    Separates pure homology-leakage causal effect from training-size and population-shift effects
     """
     X_base = df[base_cols].to_numpy(dtype=np.float32)
     y_all = df[y_col].to_numpy(dtype=float)
@@ -487,7 +477,7 @@ def run_matched_cohort_intervention(
         te_seq_set = set(seq_idxs[te_idx].tolist())
         blocked_seqs = graph.neighbors_ge_thresh_or_ed3(te_seq_set, min_id=0.50)
 
-        # Keep ONLY training rows whose sequence is NOT >=50% or ED<=3 to ANY test sequence in this fold!
+        # Keep ONLY training rows whose sequence is NOT >=50% or ED<=3 to ANY test sequence in this fold
         tr_seq_idxs = seq_idxs[tr_idx]
         keep_mask = np.array([si not in blocked_seqs for si in tr_seq_idxs.tolist()], dtype=bool)
         tr_pruned = tr_idx[keep_mask]
@@ -495,11 +485,11 @@ def run_matched_cohort_intervention(
         tr_sizes_full.append(int(len(tr_idx)))
         tr_sizes_pruned.append(n_keep)
 
-        # Verify ZERO >=50% or ED<=3 training neighbors remain in tr_pruned!
+        # Verify ZERO >=50% or ED<=3 training neighbors remain in tr_pruned
         mid_chk, hed_chk = graph.test_train_leakage_stats(seq_idxs[te_idx], set(seq_idxs[tr_pruned].tolist()))
         assert int(np.sum(mid_chk >= 0.50)) == 0 and int(np.sum(hed_chk == 1)) == 0
 
-        # Random size-matched control: sample unique training sequences to match n_keep rows!
+        # Random size-matched control: sample unique training sequences to match n_keep rows
         tr_rand = rng.choice(tr_idx, size=n_keep, replace=False)
 
         for tr_sub, out_arr in [
@@ -516,7 +506,7 @@ def run_matched_cohort_intervention(
             reg.fit(Xtr, y_all[tr_sub])
             out_arr[te_idx] = reg.predict(Xte)
 
-    # Also compute paired CC80-cluster bootstrap CI for R2 differences on the EXACT same test set!
+    # Also compute paired CC80-cluster bootstrap CI for differences on the EXACT same test set
     def _pair_diff_r2_ci(y_t: np.ndarray, p_a: np.ndarray, p_b: np.ndarray, cl: np.ndarray) -> tuple[float, float, float]:
         cl_codes, _ = pd.factorize(cl, sort=True)
         n_cl = int(cl_codes.max()) + 1
@@ -602,7 +592,7 @@ def main() -> None:
     # =========================================================================
     # TRACK 1A: GRAMPA Quantitative Peptide-Target MIC
     # =========================================================================
-    print("[03-v2] Track 1A: GRAMPA Peptide-Target MIC benchmarks ...", flush=True)
+    print("[03] Track 1A: GRAMPA Peptide-Target MIC benchmarks ...", flush=True)
     g_pair = (
         grampa_df.groupby(["sequence", "target_species", "target_group", "target_kingdom"], as_index=False)
         .agg(
@@ -661,14 +651,14 @@ def main() -> None:
     if len(oof_1a) > 0:
         oof_parts.append(oof_1a)
 
-    # R11: Matched-Test-Cohort Controlled Attribution on GRAMPA!
-    print("[03-v2] R11 Matched-Test-Cohort Controlled Intervention (GRAMPA HistGBM) ...", flush=True)
+    # Matched-Test-Cohort Controlled Attribution on GRAMPA
+    print("[03] Matched-Test-Cohort Controlled Intervention (GRAMPA HistGBM) ...", flush=True)
     matched_rows = run_matched_cohort_intervention(g_pair, g_cols, "log10_mic_uM", graph, "GRAMPA_MIC_log10uM")
     matched_df = pd.DataFrame(matched_rows)
     matched_df.to_csv(RESULTS / "ml_matched_cohort_attribution.csv", index=False)
 
     # Track 1A LOSO & Cross-Kingdom Transfer (CC80-blocked)
-    print("[03-v2] Track 1A LOSO & Bacteria->Fungi Species Transfer ...", flush=True)
+    print("[03] Track 1A LOSO & Bacteria->Fungi Species Transfer ...", flush=True)
     loso_rows: list[dict[str, Any]] = []
     g_pep_only_cols = biophys_cols + ["is_c_amidated", "is_modified_int"]
     for held_grp in ["Gram_Negative_Bacteria", "Gram_Positive_Bacteria", "Fungi_Yeast", "Fungi_Filamentous_Opportunistic", "Fungi_Filamentous_Plant"]:
@@ -725,9 +715,9 @@ def main() -> None:
         })
 
     # =========================================================================
-    # TRACK 1B: DRAMP 5.0 Strict Exact MIC + Assay-Dated Temporal Holdout (R1, R12!)
+    # TRACK 1B: DRAMP 5.0 Strict Exact MIC + Assay-Dated Temporal Holdout
     # =========================================================================
-    print("[03-v2] Track 1B: DRAMP 5.0 Strict MIC & assay-dated temporal holdout ...", flush=True)
+    print("[03] Track 1B: DRAMP 5.0 Strict MIC & assay-dated temporal holdout ...", flush=True)
     da = dramp_assays.loc[
         (dramp_assays["is_canonical_20aa"] == 1)
         & (dramp_assays["is_mic_metric"] == 1)
@@ -764,8 +754,8 @@ def main() -> None:
     if len(oof_1b) > 0:
         oof_parts.append(oof_1b)
 
-    # R12 FIX: Per-assay PMID-dated temporal split, excluding ambiguous cross-2018 assays,
-    # and selecting top-15 target species STRICTLY inside <=2018 training data!
+    # FIX: Per-assay PMID-dated temporal split, excluding ambiguous cross-2018 assays,
+    # and selecting top-15 target species STRICTLY inside <=2018 training data
     da_dated = da.loc[(da["assay_year_ambiguous_2018"] == 0) & (da["assay_pub_year"].notna())].copy()
     da_le18 = da_dated.loc[da_dated["assay_pub_year"] <= TEMPORAL_CUTOFF]
     da_ge19 = da_dated.loc[da_dated["assay_pub_year"] >= TEMPORAL_CUTOFF + 1]
@@ -789,7 +779,7 @@ def main() -> None:
         )
         .merge(seq_meta, on="sequence", how="inner")
     )
-    # Train-only top-15 species & target groups!
+    # Train-only top-15 species & target groups
     top_sp_tr18 = d_tr18["target_species"].value_counts().head(15).index.tolist()
     tgrps_tr18 = sorted(d_tr18["target_group"].unique())
     for df_tmp in (d_tr18, d_te19):
@@ -855,9 +845,9 @@ def main() -> None:
             all_reg_results.append(rec_t)
 
     # =========================================================================
-    # TRACK 2: Strictly Separated ASSAYED-ONLY Biological Endpoints vs Secondary Annotation Tags (R2!)
+    # TRACK 2: Strictly Separated ASSAYED-ONLY Biological Endpoints vs Secondary Annotation Tags
     # =========================================================================
-    print("[03-v2] Track 2: Assayed-Only Hemolysis, Assayed-Only MIC Potency, & Secondary Annotation Tags ...", flush=True)
+    print("[03] Track 2: Assayed-Only Hemolysis, Assayed-Only MIC Potency, & Secondary Annotation Tags ...", flush=True)
     p_can = pep_df.loc[pep_df["is_canonical_20aa"] == 1].copy()
 
     def _cons_bin(s: pd.Series) -> float:
@@ -879,7 +869,7 @@ def main() -> None:
         )
 
     u_all_pep = _agg_unique_peptides(p_can)
-    # Strict temporal cohorts: exclude pub_year_spans_2018 == 1 for tags, and hem_year_ambiguous_2018 == 1 for hemolysis!
+    # Strict temporal cohorts: exclude pub_year_spans_2018 == 1 for tags, and hem_year_ambiguous_2018 == 1 for hemolysis
     p_hem_clean = p_can.loc[(p_can["hem_binary_hc50_50uM"].notna()) & (p_can["hem_year_ambiguous_2018"] == 0) & (p_can["hem_pub_year"].notna())]
     u_hem_le18 = _agg_unique_peptides(p_hem_clean.loc[p_hem_clean["hem_pub_year"] <= TEMPORAL_CUTOFF]).dropna(subset=["hem_binary_hc50_50uM"]).copy()
     u_hem_ge19 = _agg_unique_peptides(p_hem_clean.loc[p_hem_clean["hem_pub_year"] >= TEMPORAL_CUTOFF + 1]).dropna(subset=["hem_binary_hc50_50uM"]).copy()
@@ -890,7 +880,7 @@ def main() -> None:
     u_tag_ge19 = _agg_unique_peptides(p_tag_clean.loc[p_tag_clean["pub_year"] >= TEMPORAL_CUTOFF + 1])
     u_tag_ge19 = u_tag_ge19.loc[~u_tag_ge19["sequence"].isin(set(u_tag_le18["sequence"]))].copy().reset_index(drop=True)
 
-    # R2 NEW PRIMARY ASSAYED-ONLY QUANTITATIVE ACTIVITY COHORTS (100% assayed positives & assayed negatives!)
+    # NEW PRIMARY ASSAYED-ONLY QUANTITATIVE ACTIVITY COHORTS (100% assayed positives & assayed negatives)
     def _build_grampa_assayed_binary(king: str) -> pd.DataFrame:
         sub = (
             grampa_df.loc[grampa_df["target_kingdom"] == king]
@@ -906,7 +896,7 @@ def main() -> None:
     g_assayed_fung = _build_grampa_assayed_binary("Fungi")
     g_assayed_bact = _build_grampa_assayed_binary("Bacteria")
 
-    # DRAMP 5.0 Assayed-Only Interval-Definite <=16 uM Antifungal & Antibacterial (with assay-dated temporal split!)
+    # DRAMP 5.0 Assayed-Only Interval-Definite <=16 uM Antifungal & Antibacterial (with assay-dated temporal split)
     def _build_dramp_assayed_binary(king: str, sub_a: pd.DataFrame) -> pd.DataFrame:
         sa = sub_a.loc[(sub_a["target_kingdom"] == king) & (sub_a["is_mic_metric"] == 1) & (sub_a["definite_active_16uM"].notna())]
         if len(sa) == 0:
@@ -952,7 +942,7 @@ def main() -> None:
         "2c_HC40_Greedy5CV": [("2d_HC40_ExactMaxID_lt40_EDgt3", 0.40, True)],
     }
 
-    # Strictly separate PRIMARY Assayed-Only tasks from SECONDARY Annotation-Tag tasks!
+    # Strictly separate PRIMARY Assayed-Only tasks from SECONDARY Annotation-Tag tasks
     t2_tasks: list[tuple[str, str, str, pd.DataFrame, pd.DataFrame | None, pd.DataFrame | None]] = [
         (
             "Track2A_AssayedOnly_Primary",
@@ -1100,7 +1090,7 @@ def main() -> None:
                 })
 
     # External Cross-Corpus Hemolysis Transfer: DRAMP 5.0 Strict HC50 <=50 uM -> Hemolytik Strict HC50 <=50 uM
-    print("[03-v2] External Cross-Corpus Transfer: DRAMP 5.0 -> Hemolytik (Strict HC50 <=50 uM) ...", flush=True)
+    print("[03] External Cross-Corpus Transfer: DRAMP 5.0 -> Hemolytik (Strict HC50 <=50 uM) ...", flush=True)
     dramp_hem_tr = u_all_pep.dropna(subset=["hem_binary_hc50_50uM"]).copy()
     dramp_hem_tr["hem_binary_hc50_50uM"] = dramp_hem_tr["hem_binary_hc50_50uM"].astype(int)
     hem_u = (
@@ -1254,7 +1244,7 @@ def main() -> None:
     print("\n=== TRACK 2 (Assayed-Only Primary + Secondary Annotation Tags, HistGBM) ===")
     print(clf_df.loc[clf_df["model"] == "HistGBM",
                      ["track", "task", "regime", "n_test", "auroc", "auroc_ci_low", "auroc_ci_high", "frac_test_ge50_in_train"]].to_string(index=False))
-    print(f"\n[03-v2] Analysis 1 complete in {time.time() - t0:.1f}s.")
+    print(f"\n[03] Analysis 1 complete in {time.time() - t0:.1f}s.")
 
 
 if __name__ == "__main__":

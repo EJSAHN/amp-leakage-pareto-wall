@@ -1,11 +1,11 @@
 {
-  "schema_version": "4.0_portable_frozen_cv_folds",
+  "schema_version": "1.0_portable_frozen_cv_folds",
   "seed": 20261130,
   "n_splits_total": 49,
   "total_fold_rows": 435853,
   "frozen_cv_folds_parquet_sha256": "bf53315a1b5d6c4445f32c88bb363b606aa176787dc18ba045947393c6a96669",
   "preanalysis_protocol_sha256_lf": "45e5a7cf155b860770ac6675b1ccf05c4c14720e5c9896541cc2cb449c587954",
-  "major_revision_addendum_sha256_lf": "58deccdce67f9b32457b394af113c0400f29680404618f69770d56ec0fbc85c2",
+  "protocol_amendment_sha256_lf": "d2e9a81c5cbae3baf15fbe5804ee17728d31902213d2ef3e03fcf659ee3353b0",
   "generation_environment": {
     "python": "3.10.19",
     "platform": "Windows-10-10.0.26200-SP0",

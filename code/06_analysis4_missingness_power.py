@@ -1,21 +1,13 @@
-"""Step 06 (Major Revision v2 — Analysis 4): Assay-Missingness Audit, Cross-Database
-Annotation Reconciliation (DRAMP-Unrecorded Matched in Hemolytik & GRAMPA),
-Positive-Unlabeled (PU) Negative-Imputation Distortion, and IID Clopper-Pearson
-Reference Power & Empirical-Bayes Family Surveillance.
+"""Step 06 (Analysis 4): Assay missingness, cross-database reconciliation,
+positive-unlabeled (PU) distortion, and IID family safety power benchmarks.
 
-Major Revision v2 fixes:
-  - R1: Uses rescued explicit negatives and strict `hem_binary_hc50_50uM` throughout.
-  - R9: Separates TRUE direct d_Lev == 1 neighbors (from exact edge list) from
-        transitive ED1 connected components; labels both explicitly as neighborhood
-        hazard indicators rather than experimentally measured toxicity of the query.
-  - R10: Reframes cross-database overlaps as conditional annotation reconciliation
-        (never extrapolating conditional overlap to all unrecorded peptides) and
-        foregrounds CC80 cluster-bootstrap 95% CIs on EVERY reconciliation metric.
-  - R12a: Evaluates exact chemical-entity matches (known-matched chemistry + all
-        chem_entity_key) alongside sequence-only sensitivity and GRAMPA-excl-DRAMP.
-  - R13: Separates same-cohort (naive vs proper on true assayed labels) from
-        changed-cohort (illusory vs true) PU contrasts; labels U95/n=29/n=59
-        explicitly as IID Bernoulli reference benchmarks.
+Quantifies unrecorded toxicity and cross-kingdom assay fields in DRAMP 5.0,
+performs conditional cross-database annotation reconciliation against Hemolytik
+and DRAMP-excluded GRAMPA with CC80 cluster-bootstrap 95% CIs (including direct
+d = 1 vs. transitive ED1 neighborhood hazard checks), compares same-cohort and
+changed-cohort PU distortion on frozen full-corpus CC80 folds (with 8-conflict
+exclusion sensitivity), and computes Clopper-Pearson U95 reference benchmarks
+and Empirical-Bayes family surveillance summaries.
 """
 
 from __future__ import annotations
@@ -151,7 +143,7 @@ def main() -> None:
     miss_df = pd.DataFrame(miss_rows)
 
     # -----------------------------------------------------------------------
-    # PART B: Cross-Database Annotation Reconciliation (ChemEntity + Sequence Sensitivity + Direct ED1 vs Component!)
+    # PART B: Cross-Database Annotation Reconciliation (ChemEntity + Sequence Sensitivity + Direct ED1 vs Component)
     # -----------------------------------------------------------------------
     def _cons_bin(s: pd.Series) -> float:
         u = s.dropna().unique()
@@ -247,13 +239,13 @@ def main() -> None:
     )
     rec_seq_all = dramp_untested_seq.merge(hem_seq[["sequence", "hemolytik_toxic"]], on="sequence", how="inner")
 
-    # Dual-assayed concordance (both chem_entity_key and sequence!)
+    # Dual-assayed concordance (both chem_entity_key and sequence)
     both_chem = dramp_tested_chem.merge(hem_chem[["chem_entity_key", "hemolytik_toxic"]], on="chem_entity_key", how="inner")
     agree_chem = float((both_chem["hem_binary_hc50_50uM"].astype(int) == both_chem["hemolytik_toxic"]).mean()) if len(both_chem) > 0 else float("nan")
     both_seq = dramp_tested_seq.merge(hem_seq[["sequence", "hemolytik_toxic"]], on="sequence", how="inner")
     agree_seq = float((both_seq["hem_binary_hc50_50uM"].astype(int) == both_seq["hemolytik_toxic"]).mean()) if len(both_seq) > 0 else float("nan")
 
-    # 2) R9 FIX: TRUE Direct d_Lev == 1 Edge Neighbors vs. Transitive ED1 Component Hazard!
+    # 2) FIX: TRUE Direct d_Lev == 1 Edge Neighbors vs. Transitive ED1 Component Hazard
     u_ed1 = npz["u"][npz["d"] <= 1]
     v_ed1 = npz["v"][npz["d"] <= 1]
     n_tot = len(cl_df)
@@ -282,7 +274,7 @@ def main() -> None:
     df_comp_ed1 = untested_nonexact_seq.loc[untested_nonexact_seq["ed1_cluster"].isin(ed1_comp_tox.index)].copy()
     df_comp_ed1["has_toxic_ed1_component_member"] = df_comp_ed1["ed1_cluster"].map(ed1_comp_tox).astype(int)
 
-    # 3) DRAMP Antibacterial-Only (no antifungal tag) Reconciled Against GRAMPA Fungal MICs (Excl-DRAMP + All + ChemEntity!)
+    # 3) DRAMP Antibacterial-Only (no antifungal tag) Reconciled Against GRAMPA Fungal MICs (Excl-DRAMP + All + ChemEntity)
     def _fung_reconcile(g_in: pd.DataFrame, key_col: str, dramp_ab_df: pd.DataFrame) -> tuple[pd.DataFrame, float]:
         gf = (
             g_in.loc[g_in["target_kingdom"] == "Fungi"]
@@ -353,7 +345,7 @@ def main() -> None:
     nat_exp_df = pd.DataFrame(nat_exp_rows)
 
     # -----------------------------------------------------------------------
-    # PART C: PU / Negative-Imputation ("Untested = 0") Distortion Audit (R13 separated contrasts!)
+    # PART C: PU / Negative-Imputation ("Untested = 0") Distortion Audit (separated contrasts)
     # -----------------------------------------------------------------------
     biophys_cols = [
         "seq_len", "log_seq_len", "mw_da", "net_charge_ph74", "charge_density",
@@ -368,7 +360,7 @@ def main() -> None:
     pu_df["y_pu_naive"] = (pu_df["hem_binary_hc50_50uM"] == 1.0).astype(int)
     pu_df["is_assayed_clean"] = pu_df["hem_binary_hc50_50uM"].notna().astype(int)
 
-    # Exact decomposition of all 10,145 DRAMP sequences in the PU audit (Audit Sec. 5.4!)
+    # Exact decomposition of all 10,145 DRAMP sequences in the PU audit (Audit Sec. 5.4)
     n_pu_def = int(pu_df["is_assayed_clean"].sum())
     n_pu_norec = int(((pu_df["is_assayed_clean"] == 0) & (pu_df["hem_tested"] == 0)).sum())
     n_pu_conf_cross = int(((pu_df["is_assayed_clean"] == 0) & (pu_df["n_finite_hem_unique"] > 1)).sum())
@@ -482,7 +474,7 @@ def main() -> None:
             })
     pu_audit_df = pd.DataFrame(pu_audit_rows)
 
-    # Compute explicit same-cohort vs changed-cohort PU contrasts for HistGBM (R13!)
+    # Compute explicit same-cohort vs changed-cohort PU contrasts for HistGBM
     pu_h = pu_audit_df.loc[pu_audit_df["model"] == "HistGBM"].set_index("evaluation_scheme")
     ece_ill = float(pu_h.loc["Naive_PU_Evaluated_on_Contaminated_Untested0_Labels", "ece"])
     ece_tru = float(pu_h.loc["Naive_PU_Evaluated_on_True_Assayed_Labels", "ece"])
@@ -501,7 +493,7 @@ def main() -> None:
     }
 
     # Audit Sec. 5.3 Sensitivity: exclude the 8 conflict-flagged (hem_endpoint_conflict == 1)
-    # sequences from the assayed cohort and refit HistGBM on the exact same frozen folds!
+    # sequences from the assayed cohort and refit HistGBM on the exact same frozen folds
     conf_mask = is_as & (pu_df["hem_endpoint_conflict"].to_numpy() == 1)
     is_as_nc = is_as & (~conf_mask)
     y_pu_nc = np.where(is_as_nc & (y_true_assayed == 1.0), 1, 0).astype(np.int64)
@@ -548,7 +540,7 @@ def main() -> None:
     }
 
     # -----------------------------------------------------------------------
-    # PART D: IID Clopper-Pearson Zero-Event Reference Power & EB Surveillance (R13!)
+    # PART D: IID Clopper-Pearson Zero-Event Reference Power & EB Surveillance
     # -----------------------------------------------------------------------
     dramp_as_tbl = u_dramp_seq.dropna(subset=["hem_binary_hc50_50uM"])[
         ["sequence", "cc80_cluster", "hc50_cluster", "origin_class", "hem_binary_hc50_50uM"]
@@ -630,7 +622,7 @@ def main() -> None:
     fam_ge2.sort_values(["k_toxic", "n_assayed"], ascending=[True, False]).to_csv(
         RESULTS / "family_safety_power_eb_surveillance.csv", index=False
     )
-    # Remove legacy v1 filename if present so zero stale CSVs remain!
+    # Remove superseded filename if present so zero stale CSVs remain
     old_nat = RESULTS / "missingness_cross_db_natural_experiments.csv"
     if old_nat.exists():
         old_nat.unlink()
@@ -668,15 +660,15 @@ def main() -> None:
         (json.dumps(summary, indent=2) + "\n").encode("utf-8")
     )
 
-    print("\n=== DRAMP 5.0 Assay Missingness Architecture (v2) ===")
+    print("\n=== DRAMP 5.0 Assay Missingness Architecture ===")
     print(miss_df.head(8).to_string(index=False))
-    print("\n=== Cross-Database Annotation Reconciliation (v2, CC80 Cluster CIs) ===")
+    print("\n=== Cross-Database Annotation Reconciliation (CC80 Cluster CIs) ===")
     print(nat_exp_df[["reconciliation", "n_audited", "n_positive_events", "raw_positive_rate", "cluster_boot_ci_low", "cluster_boot_ci_high", "cc80_equal_weighted_rate"]].to_string(index=False))
     print("\n=== PU Distortion Contrasts (HistGBM) ===")
     print(json.dumps(pu_contrasts, indent=2))
     print("\n=== IID Power & EB Surveillance (Strict HC50 <= 50 uM) ===")
     print(json.dumps(power_audit, indent=2))
-    print(f"\n[06-v2] Analysis 4 complete in {time.time() - t0:.1f}s.")
+    print(f"\n[06] Analysis 4 complete in {time.time() - t0:.1f}s.")
 
 
 if __name__ == "__main__":

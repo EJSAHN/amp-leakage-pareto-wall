@@ -1,12 +1,12 @@
-"""Step 02 (Major Revision v2): Curate DRAMP 5.0 (general + clinical), GRAMPA,
-and Hemolytik with:
-  - Strict endpoint separation (Strict HC50 vs MHC/HC10 vs Monotonic % vs Dose Bound vs Qualitative)
-  - Strict comparator & paired-list parsing (fixing DRAMP04011, DRAMP31914-31917, DRAMP02427/28, DRAMP03024, DRAMP21337)
-  - Anchored no-information sentinels rescuing observed negatives (15 hemolysis, 81 cytotoxicity)
-  - Full interval bounds (val_low_uM, val_high_uM, is_range, is_approx) & strict MIC endpoint filtering
-  - Structured bibliographic year parsing (rejecting page/article numbers) & per-assay [Ref.PMID] dating
-  - Explicit 5-part chemical-entity keys (sequence + C-term + N-term + stereochemistry + topology)
-  - Taxonomic cleanup separating Neurospora crassa (saprophyte) and Phytophthora/Pythium (oomycetes)
+"""Step 02: Curate DRAMP 5.0 (general and clinical), GRAMPA, and Hemolytik.
+
+Standardizes canonical 20-amino-acid sequences (4-150 residues), five-part
+recorded chemistry-category keys (sequence, C-terminus, N-terminus,
+stereochemistry, topology), MIC-family vs. non-MIC endpoints with interval and
+censoring bounds, separated hemolysis endpoint classes (HC50 vs. MHC/HC10 vs.
+monotonic percentage vs. no-hemolysis dose bounds vs. qualitative notes),
+explicit negative toxicity records, structured per-assay [Ref.PMID] publication
+years, and microbial taxonomy groups.
 """
 
 from __future__ import annotations
@@ -111,7 +111,7 @@ def classify_origin(source_str: str, family_str: str = "", name_str: str = "") -
 
 
 # ---------------------------------------------------------------------------
-# Target organism canonicalizer & kingdom/group classifier (v2 taxonomy cleanup)
+# Target organism canonicalizer & kingdom/group classifier (taxonomy classification)
 # ---------------------------------------------------------------------------
 
 TARGET_RULES: list[tuple[str, str, str]] = [
@@ -132,9 +132,9 @@ TARGET_RULES: list[tuple[str, str, str]] = [
     (r"\bsclerotinia\s+\w+", "Sclerotinia spp.", "Fungi_Filamentous_Plant"),
     (r"\bpenicillium\s+(?:digitatum|expansum|italicum|chrysogenum|\w+)|\bp\.\s*(?:digitatum|expansum|chrysogenum)", "Penicillium spp.", "Fungi_Filamentous_Plant"),
     (r"\bseptoria\s+\w+|\bzymoseptoria\s+\w+|\bcercospora\s+\w+|\bplectosphaerella\s+\w+|\bleptosphaeria\s+\w+|\bcladosporium\s+\w+|\bcurvularia\s+\w+|\bustilago\s+\w+|\bmonilinia\s+\w+", "Other_Plant_Fungi", "Fungi_Filamentous_Plant"),
-    # --- Saprophytic / Model Filamentous Fungi (separated from plant pathogens!) ---
+    # --- Saprophytic / Model Filamentous Fungi (separated from plant pathogens) ---
     (r"\bneurospora\s+crassa|\bn\.\s*crassa", "Neurospora crassa", "Fungi_Filamentous_Model_Saprophyte"),
-    # --- Oomycetes (Stramenopiles; separated from true Fungi kingdom!) ---
+    # --- Oomycetes (Stramenopiles; separated from true Fungi kingdom) ---
     (r"\bphytophthora\s+\w+|\bp\.\s*(?:infestans|cactorum|parasitica|capsici)", "Phytophthora spp.", "Oomycete_Plant_Pathogen"),
     (r"\bpythium\s+\w+", "Pythium spp.", "Oomycete_Plant_Pathogen"),
     # --- Opportunistic / Clinical & Environmental Molds (Aspergillus & dermatophytes) ---
@@ -219,7 +219,7 @@ def target_kingdom(grp: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Structured Bibliographic Year & Per-Assay [Ref.PMID] Parser (R12 fix!)
+# Structured Bibliographic Year & Per-Assay [Ref.PMID] Parser
 # ---------------------------------------------------------------------------
 
 def parse_single_ref_year(ref_chunk: str) -> float:
@@ -288,7 +288,7 @@ REF_TAG_RE = re.compile(r"\[Ref[\.:\s]*(\d{5,10})\]", flags=re.IGNORECASE)
 
 
 # ---------------------------------------------------------------------------
-# Quantitative DRAMP Target_Organism parser (R1, R8, R12 fixed!)
+# Quantitative DRAMP Target_Organism parser
 # ---------------------------------------------------------------------------
 
 UNIT_PAT = (
@@ -364,7 +364,7 @@ def parse_dramp_target_assays(
             }:
                 continue
 
-            # Resolve per-assay publication year (R12 fix!)
+            # Resolve per-assay publication year
             assay_yr = float("nan")
             year_ambig = 0
             if active_pmid and active_pmid in pmid_map:
@@ -429,10 +429,10 @@ def parse_dramp_target_assays(
 
 
 # ---------------------------------------------------------------------------
-# Strict Endpoint-Separated Hemolysis & Cytotoxicity Parsers (R1 + R8 + R12!)
+# Strict Endpoint-Separated Hemolysis & Cytotoxicity Parsers
 # ---------------------------------------------------------------------------
 
-# Anchored strictly to NO-INFORMATION sentinels (stripped of leading [Ref.XXXX] tags!)
+# Anchored strictly to NO-INFORMATION sentinels (stripped of leading [Ref.XXXX] tags)
 NO_HEM_INFO_RE = re.compile(
     r"^\s*(?:no hemolysis information.*|no hemolytic (?:activity\s+)?(?:information|data).*|"
     r"no hemolysis data.*|not found(?:\s+in\s+the\s+literature)?\.?|not included(?:\s+yet)?\.?|not available\.?|"
@@ -465,7 +465,7 @@ NAMED_TOX_RE = re.compile(
     flags=re.IGNORECASE,
 )
 
-# Paired list: e.g. "2.9% and 75% hemolysis at concentrations of 12.5 uM and 100 uM" (preserves leading comparators!)
+# Paired list: e.g. "2.9% and 75% hemolysis at concentrations of 12.5 uM and 100 uM" (preserves leading comparators)
 PAIRED_PCT_LIST_RE = re.compile(
     r"(?P<pop1>>=|<=|≥|≤|>|<|~|≈)?\s*(?P<p1>\d+(?:\.\d+)?)\s*%\s*(?:and|,)\s*"
     r"(?P<pop2>>=|<=|≥|≤|>|<|~|≈)?\s*(?P<p2>\d+(?:\.\d+)?)\s*%\s*hemoly\w*[^0-9]{0,40}?"
@@ -473,7 +473,7 @@ PAIRED_PCT_LIST_RE = re.compile(
     flags=re.IGNORECASE,
 )
 
-# Single percentage-at-concentration with BOTH percentage and concentration operators preserved!
+# Single percentage-at-concentration with BOTH percentage and concentration operators preserved
 PCT_HEM_RE1 = re.compile(
     r"(?P<pop>>=|<=|≥|≤|>|<|~|≈)?\s*(?P<pct>\d+(?:\.\d+)?)\s*%\s*"
     r"(?:hemoly\w*|lysis|erythroc\w*|rbc|hRBC)?[^0-9<>≤≥]{0,45}?"
@@ -492,7 +492,7 @@ PCT_HEM_RE2 = re.compile(
     flags=re.IGNORECASE,
 )
 
-# Explicit observed negative with dose bound (includes "up tp" typo, British "haemolytic", "not active", & "ranging from X to Y"!)
+# Explicit observed negative with dose bound (includes "up tp" typo, British "haemolytic", "not active", & "ranging from X to Y")
 NO_HEM_DOSE_RE = re.compile(
     r"(?:no\s+ha?emolysis|no\s+ha?emolytic\s+activity|not\s+ha?emolytic|non-?ha?emolytic|not\s+active|"
     r"no\s+significant\s+ha?emolysis|negligible\s+ha?emolysis|did\s+not\s+(?:cause|show|induce)\s+ha?emolysis)"
@@ -557,20 +557,20 @@ def _strip_control_prefix(clause: str) -> str:
     return clause
 
 
-def parse_hemolysis_entry_v2(
+def parse_hemolysis_entry(
     text: str,
     mw_da: float,
     ref_info: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Strict endpoint-separated hemolysis parser (R1, R8, R12 fixed!).
+    """Strict endpoint-separated hemolysis parser.
 
     Primary binary label `hem_binary_hc50_50uM` is set ONLY when mathematically
     determined for the stated threshold HC50 <= 50 uM by either:
       (a) Strict HC50/HD50/EC50/HL50/IC50/LC50/LD50 or exact 50% hemolysis with interval bounds,
       (b) Monotonic lysis observation proving >=50% lysis at <=50 uM (1.0) or <50% lysis at >=50 uM (0.0),
       (c) Observed "no hemolysis up to C" with C >= 50 uM (0.0), or
-      (d) MHC/HC10/HC5 > 50 uM (0.0 by monotonicity; MHC/HC10 <= 50 uM remains NaN!).
-    Qualitative dose-free statements remain NaN for `hem_binary_hc50_50uM`!
+      (d) MHC/HC10/HC5 > 50 uM (0.0 by monotonicity; MHC/HC10 <= 50 uM remains NaN).
+    Qualitative dose-free statements remain NaN for `hem_binary_hc50_50uM`
     """
     raw = str(text or "").strip().translate(SUBSCRIPT_TRANS)
     rbc_sp = detect_rbc_species(raw)
@@ -619,7 +619,7 @@ def parse_hemolysis_entry_v2(
         else:
             hem_pub_yr = ref_info["min_pub_year"]
 
-    # Split into sub-clauses cleanly (keep decimal numbers intact!)
+    # Split into sub-clauses cleanly (keep decimal numbers intact)
     raw_clauses = [
         _strip_control_prefix(c.strip())
         for c in re.split(r"##|;|\n|(?<=[^0-9])\.\s+(?=[A-Z\[])", raw)
@@ -660,7 +660,7 @@ def parse_hemolysis_entry_v2(
                     "bin": classify_interval_threshold(lo_uM, hi_uM, lc, rc, 50.0, is_app, right_strict=rc_strict),
                 })
             else:
-                # MHC / HC10 / HC5 / HC20 / HC25: ONLY MHC/HC10 > 50 uM proves HC50 > 50 uM!
+                # MHC / HC10 / HC5 / HC20 / HC25: ONLY MHC/HC10 > 50 uM proves HC50 > 50 uM
                 mhc_bin = (
                     0.0
                     if (lo_uM > 50.0 and lc == 0 and is_app == 0)
@@ -669,7 +669,7 @@ def parse_hemolysis_entry_v2(
                 )
                 mhc_obs.append({"metric": met, "uM": uM, "rc": rc, "lc": lc, "bin": mhc_bin})
 
-        # 2. Paired percentage-concentration lists (fixes DRAMP02427, DRAMP02428 & preserves leading comparators!)
+        # 2. Paired percentage-concentration lists
         cl_for_single_pct = cl
         for mp in PAIRED_PCT_LIST_RE.finditer(cl):
             u2 = re.sub(r"\s+", "", mp.group("u2"))
@@ -686,7 +686,7 @@ def parse_hemolysis_entry_v2(
                     pct_obs.append({"pop": pop_s, "pct": pct_v, "cop": "=", "lo": c_uM, "hi": c_uM, "uM": c_uM, "is_rng": 0})
             cl_for_single_pct = cl_for_single_pct[: mp.start()] + " " + cl_for_single_pct[mp.end() :]
 
-        # 3. Single percentage-at-concentration clauses (split further on comma to avoid cross-pairing!)
+        # 3. Single percentage-at-concentration clauses (split further on comma to avoid cross-pairing)
         for sub_cl in re.split(r",", cl_for_single_pct):
             sub_cl = sub_cl.strip()
             if not sub_cl or "%" not in sub_cl:
@@ -710,7 +710,7 @@ def parse_hemolysis_entry_v2(
                     if not (math.isfinite(c_uM) and 0 < c_uM <= 1e6 and 0 <= pct_v <= 105):
                         continue
                     matched_here = True
-                    # Exact 50% hemolysis statement (e.g. "50% Hemolysis > 64 uM", "50% hemolysis at 100 uM") -> Strict_HC50!
+                    # Exact 50% hemolysis statement (e.g. "50% Hemolysis > 64 uM", "50% hemolysis at 100 uM") -> Strict_HC50
                     if abs(pct_v - 50.0) < 1e-6 and pop in {"=", ""}:
                         rc = 1 if cop in {">", ">=", "≥"} else 0
                         rc_strict = 1 if cop == ">" else 0
@@ -731,7 +731,7 @@ def parse_hemolysis_entry_v2(
 
         # 4. Explicit observed "no hemolysis up to C" lower bounds
         # Guard against promoting qualitative parenthetical tags after quantitative positive % lysis
-        # (e.g. Hemolytik1046: "60.8% hemolysis at 100uM (non-hemolytic)") into negative dose bounds!
+        # (e.g. Hemolytik1046: "60.8% hemolysis at 100uM (non-hemolytic)") into negative dose bounds
         # Keep genuine "~0% hemolysis at 200uM (non-hemolytic)" records intact (pct == 0.0).
         cl_pct_obs = pct_obs[cl_pct_start:]
         cl_has_pos_pct = any(p["pct"] > 0.0 for p in cl_pct_obs)
@@ -762,14 +762,14 @@ def parse_hemolysis_entry_v2(
         is_pct_ge = pop in {"=", ">", ">=", "≥"}
         is_pct_le = pop in {"=", "<", "<=", "≤"}
         b_val = float("nan")
-        # Proves HC50 <= 50 uM ONLY if >=50% hemolysis at <=50 uM!
+        # Proves HC50 <= 50 uM ONLY if >=50% hemolysis at <=50 uM
         if pct_v >= 50.0 and is_pct_ge and hi_uM <= 50.0 and is_conc_le:
             b_val = 1.0
-        # Proves HC50 > 50 uM ONLY if <50% hemolysis at >=50 uM (or <=50% with strict < at >=50 uM)!
+        # Proves HC50 > 50 uM ONLY if <50% hemolysis at >=50 uM (or <=50% with strict < at >=50 uM)
         elif ((pct_v < 50.0 and is_pct_le) or (pct_v <= 50.0 and pop == "<")) and lo_uM >= 50.0 and is_conc_ge:
             b_val = 0.0
-        # Also if >50% hemolysis with conc > 50 uM (e.g., "68% at 100 uM"): HC50 < 100, INDETERMINATE vs 50!
-        # If <50% hemolysis with conc < 50 uM (e.g., "<20% at 40 uM"): HC50 > 40, INDETERMINATE vs 50!
+        # Also if >50% hemolysis with conc > 50 uM (e.g., "68% at 100 uM"): HC50 < 100, INDETERMINATE vs 50
+        # If <50% hemolysis with conc < 50 uM (e.g., "<20% at 40 uM"): HC50 > 40, INDETERMINATE vs 50
         po["bin"] = b_val
         if math.isfinite(b_val):
             pct_bins.append(b_val)
@@ -833,7 +833,7 @@ def parse_hemolysis_entry_v2(
             res["hem_binary_hc50_50uM"] = hc50_bins[0]
             res["hem_binary_source"] = "Strict_HC50"
         else:
-            # Conflicting HC50 measurements across studies/RBCs -> leave indeterminate (conservative!)
+            # Conflicting HC50 measurements across studies/RBCs -> leave indeterminate (conservative)
             res["hem_binary_hc50_50uM"] = float("nan")
             res["hem_binary_source"] = "Conflict_HC50"
     elif pct_bins:
@@ -850,7 +850,7 @@ def parse_hemolysis_entry_v2(
         res["hem_binary_hc50_50uM"] = 0.0
         res["hem_binary_source"] = "MHC_HC10_gt50uM_Monotonic"
 
-    # Qualitative-only label preserved separately (NEVER fills hem_binary_hc50_50uM!)
+    # Qualitative-only label preserved separately (NEVER fills hem_binary_hc50_50uM)
     low = raw.lower()
     if any(k in low for k in ["no hemolysis", "no hemolytic", "not hemolytic", "non-hemolytic", "nonhemolytic", "negligible hemolysis"]):
         res["hem_qual_label"] = "Qual_NonHemolytic"
@@ -859,7 +859,7 @@ def parse_hemolysis_entry_v2(
     return res
 
 
-def parse_cytotoxicity_entry_v2(text: str, mw_da: float) -> dict[str, Any]:
+def parse_cytotoxicity_entry(text: str, mw_da: float) -> dict[str, Any]:
     """Strict cytotoxicity parser rescuing explicit negative findings and separating dose-free qualitative notes."""
     raw = str(text or "").strip().translate(SUBSCRIPT_TRANS)
     raw_no_ref = _strip_ref_prefixes(raw)
@@ -1053,8 +1053,8 @@ def curate_dramp5() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
         flag_ac = int("anticancer" in act_low or "anti-cancer" in act_low or "antitumor" in act_low)
 
         ref_info = parse_dramp_reference_map(r.get("Pubmed_ID"), r.get("Reference"))
-        hem = parse_hemolysis_entry_v2(r.get("Hemolytic_activity"), mw_da, ref_info=ref_info)
-        cyt = parse_cytotoxicity_entry_v2(r.get("Cytotoxicity"), mw_da)
+        hem = parse_hemolysis_entry(r.get("Hemolytic_activity"), mw_da, ref_info=ref_info)
+        cyt = parse_cytotoxicity_entry(r.get("Cytotoxicity"), mw_da)
         orig = classify_origin(r.get("Source"), r.get("Family"), r.get("Name"))
 
         assays = parse_dramp_target_assays(did, seq_clean, mw_da, r.get("Target_Organism"), ref_info=ref_info)
@@ -1116,7 +1116,7 @@ def curate_dramp5() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
     pep_df = pd.DataFrame(rows_peptides)
     assay_df = pd.DataFrame(rows_assays)
 
-    # Mutually exclusive clinical-stage categorization (no substring overlap!)
+    # Mutually exclusive clinical-stage categorization (no substring overlap)
     clin = pd.read_excel(DATA_RAW / "dramp5_clinical_amps.xlsx")
     def _clin_cat(val: Any) -> str:
         s = str(val or "").strip().lower()
@@ -1143,7 +1143,7 @@ def curate_dramp5() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
         "n_antibacterial_indicated": int(act_cl.str.contains(r"antibact|gram", regex=True).sum()),
     }
 
-    # Multi-chemistry sequence group count (R12a audit)
+    # Multi-chemistry sequence group count (audit)
     canon_pep = pep_df.loc[pep_df["is_canonical_20aa"] == 1]
     seq_chem_n = canon_pep.groupby("sequence")["chem_entity_key"].nunique()
     n_multi_chem_seqs = int((seq_chem_n > 1).sum())
@@ -1192,7 +1192,7 @@ def curate_dramp5() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
-# Curate GRAMPA (preserving DRAMP source overlap flag & chemistry tags!)
+# Curate GRAMPA (preserving DRAMP source overlap flag & chemistry tags)
 # ---------------------------------------------------------------------------
 
 def curate_grampa() -> tuple[pd.DataFrame, dict[str, Any]]:
@@ -1265,7 +1265,7 @@ def curate_grampa() -> tuple[pd.DataFrame, dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
-# Curate Hemolytik with Strict Endpoint & Chemical-Entity Keys (R1, R12a)
+# Curate Hemolytik with Strict Endpoint & Chemical-Entity Keys
 # ---------------------------------------------------------------------------
 
 def curate_hemolytik() -> tuple[pd.DataFrame, dict[str, Any]]:
@@ -1296,7 +1296,7 @@ def curate_hemolytik() -> tuple[pd.DataFrame, dict[str, Any]]:
         n_acet = n_st == "Acetylated"
         mw_da = peptide_mol_weight_da(seq, c_amidated=c_amid, n_acetylated=n_acet) if is_canon else float("nan")
 
-        # Build labeled activity text preserving column endpoint identity!
+        # Build labeled activity text preserving column endpoint identity
         parts: list[str] = []
         for col in ["HC50", "EC50", "LC50", "LD50", "IC50", "MHC"]:
             v = r.get(col)
@@ -1311,8 +1311,8 @@ def curate_hemolytik() -> tuple[pd.DataFrame, dict[str, Any]]:
                 parts.append(str(v).strip())
         act_blob = " ; ".join(parts)
 
-        parsed = parse_hemolysis_entry_v2(act_blob, mw_da)
-        # NOTE (R1 fix!): Do NOT silently overwrite `hem_binary_hc50_50uM = 0.0` from dose-free `non_hem` flag!
+        parsed = parse_hemolysis_entry(act_blob, mw_da)
+        # NOTE: Do NOT silently overwrite `hem_binary_hc50_50uM = 0.0` from dose-free `non_hem` flag
         nh_flag = str(r.get("non_hem") or "").strip().lower()
         if nh_flag in {"yes", "1", "non-hemolytic", "true"} and not parsed["hem_qual_label"]:
             parsed["hem_qual_label"] = "Qual_NonHemolytic"
@@ -1358,40 +1358,40 @@ def curate_hemolytik() -> tuple[pd.DataFrame, dict[str, Any]]:
 
 
 def main() -> None:
-    # Load v1 snapshots if present for exact v1 -> v2 change tracking!
+    # Load prior curated snapshot if present
     prev_dramp = pd.read_parquet(DATA_CURATED / "dramp5_peptides.parquet") if (DATA_CURATED / "dramp5_peptides.parquet").exists() else None
 
-    print("[02-v2] Curating DRAMP 5.0 ...", flush=True)
+    print("[02] Curating DRAMP 5.0 ...", flush=True)
     pep_df, assay_df, d_audit = curate_dramp5()
-    print("[02-v2] Curating GRAMPA ...", flush=True)
+    print("[02] Curating GRAMPA ...", flush=True)
     grampa_df, g_audit = curate_grampa()
-    print("[02-v2] Curating Hemolytik ...", flush=True)
+    print("[02] Curating Hemolytik ...", flush=True)
     hem_df, h_audit = curate_hemolytik()
 
-    # Reproducible v1-vs-v2 audit comparing v1 naive regexes against v2 structured parsers
+    # Compare naive baseline regexes against structured parsers for curation summary
     gen_raw = pd.read_excel(DATA_RAW / "dramp5_general_amps.xlsx")
-    v1_no_hem = gen_raw["Hemolytic_activity"].fillna("").astype(str).str.contains(
+    naive_no_hem = gen_raw["Hemolytic_activity"].fillna("").astype(str).str.contains(
         r"no hemolysis|no hemolytic information|not found|not included|not available|unknown|no data|^\s*$",
         case=False, regex=True,
     )
-    v1_no_cyt = gen_raw["Cytotoxicity"].fillna("").astype(str).str.contains(
+    naive_no_cyt = gen_raw["Cytotoxicity"].fillna("").astype(str).str.contains(
         r"no cytotoxicity|not found|not included|not available|unknown|no data|^\s*$",
         case=False, regex=True,
     )
-    v1_years = gen_raw["Reference"].fillna("").astype(str).map(
+    naive_years = gen_raw["Reference"].fillna("").astype(str).map(
         lambda s: float(min([int(y) for y in re.findall(r"\b(19[6-9]\d|20[0-2]\d)\b", s) if 1960 <= int(y) <= 2026], default=0)) or float("nan")
     )
     change_audit: dict[str, Any] = {
-        "hem_untested_v1_count": int(v1_no_hem.sum()),
-        "hem_untested_v2_count": int((pep_df["hem_tested"] == 0).sum()),
-        "hem_rescued_explicit_negatives": int((v1_no_hem & (pep_df["hem_tested"] == 1)).sum()),
-        "hem_newly_recognized_sentinels_e_g_ref_not_found": int(((~v1_no_hem) & (pep_df["hem_tested"] == 0)).sum()),
-        "cyt_untested_v1_count": int(v1_no_cyt.sum()),
-        "cyt_untested_v2_count": int((pep_df["cyt_tested"] == 0).sum()),
-        "cyt_rescued_explicit_negatives": int((v1_no_cyt & (pep_df["cyt_tested"] == 1)).sum()),
-        "cyt_newly_recognized_sentinels": int(((~v1_no_cyt) & (pep_df["cyt_tested"] == 0)).sum()),
-        "pub_year_changed_rows_vs_v1": int((v1_years.fillna(-1) != pep_df["pub_year"].fillna(-1)).sum()),
-        "pub_year_crossed_2018_from_le_to_gt": int(((v1_years <= 2018) & (pep_df["pub_year"] >= 2019)).sum()),
+        "hem_untested_naive_count": int(naive_no_hem.sum()),
+        "hem_untested_structured_count": int((pep_df["hem_tested"] == 0).sum()),
+        "hem_rescued_explicit_negatives": int((naive_no_hem & (pep_df["hem_tested"] == 1)).sum()),
+        "hem_newly_recognized_sentinels_e_g_ref_not_found": int(((~naive_no_hem) & (pep_df["hem_tested"] == 0)).sum()),
+        "cyt_untested_naive_count": int(naive_no_cyt.sum()),
+        "cyt_untested_structured_count": int((pep_df["cyt_tested"] == 0).sum()),
+        "cyt_rescued_explicit_negatives": int((naive_no_cyt & (pep_df["cyt_tested"] == 1)).sum()),
+        "cyt_newly_recognized_sentinels": int(((~naive_no_cyt) & (pep_df["cyt_tested"] == 0)).sum()),
+        "pub_year_changed_rows_vs_naive": int((naive_years.fillna(-1) != pep_df["pub_year"].fillna(-1)).sum()),
+        "pub_year_crossed_2018_from_le_to_gt": int(((naive_years <= 2018) & (pep_df["pub_year"] >= 2019)).sum()),
         "spot_check_records": {},
     }
     for rid in ["DRAMP04011", "DRAMP31914", "DRAMP02427", "DRAMP02428", "DRAMP03024", "DRAMP21337", "DRAMP33694", "DRAMP39048", "DRAMP39022", "DRAMP30344", "DRAMP29092"]:
@@ -1412,7 +1412,7 @@ def main() -> None:
         str(k): sorted(set(int(y) for y in g["assay_pub_year"].dropna()))
         for k, g in a29.groupby("target_kingdom")
     }
-    (DATA_CURATED / "v2_curation_change_audit.json").write_bytes(
+    (DATA_CURATED / "curation_parser_audit.json").write_bytes(
         (json.dumps(change_audit, indent=2) + "\n").encode("utf-8")
     )
 
@@ -1440,13 +1440,13 @@ def main() -> None:
         "grampa": g_audit,
         "hemolytik": h_audit,
         "unified_unique_canonical_sequences": int(len(all_seqs)),
-        "v2_curation_changes": change_audit,
+        "curation_parser_audit": change_audit,
     }
     (DATA_CURATED / "harmonization_audit.json").write_bytes(
         (json.dumps(audit, indent=2) + "\n").encode("utf-8")
     )
     print(json.dumps(change_audit, indent=2))
-    print(f"[02-v2] Saved v2 curated parquet tables ({len(all_seqs):,} unique canonical sequences).")
+    print(f"[02] Saved curated parquet tables ({len(all_seqs):,} unique canonical sequences).")
 
 
 if __name__ == "__main__":

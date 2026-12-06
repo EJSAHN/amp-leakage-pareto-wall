@@ -135,16 +135,16 @@
     }
   },
   "unified_unique_canonical_sequences": 14176,
-  "v2_curation_changes": {
-    "hem_untested_v1_count": 10047,
-    "hem_untested_v2_count": 10029,
+  "curation_parser_audit": {
+    "hem_untested_naive_count": 10047,
+    "hem_untested_structured_count": 10029,
     "hem_rescued_explicit_negatives": 29,
     "hem_newly_recognized_sentinels_e_g_ref_not_found": 11,
-    "cyt_untested_v1_count": 10771,
-    "cyt_untested_v2_count": 10694,
+    "cyt_untested_naive_count": 10771,
+    "cyt_untested_structured_count": 10694,
     "cyt_rescued_explicit_negatives": 84,
     "cyt_newly_recognized_sentinels": 7,
-    "pub_year_changed_rows_vs_v1": 389,
+    "pub_year_changed_rows_vs_naive": 389,
     "pub_year_crossed_2018_from_le_to_gt": 5,
     "spot_check_records": {
       "DRAMP04011": {

@@ -1,18 +1,12 @@
-"""Step 05 (Major Revision v2 — Analysis 3): Observed Potency-Selectivity Landscape
-(Strict MIC vs. Strict HC50 / Cytotoxicity CC50) in DRAMP 5.0 and Cross-Database
-Corroboration in GRAMPA x Hemolytik (incl. DRAMP-excluded GRAMPA).
+"""Step 05 (Analysis 3): Observed potency-selectivity landscape and correlates.
 
-Major Revision v2 fixes:
-  - R1 & R12a: Strict endpoint matching (is_mic_metric == 1 AND strict HC50 primary;
-        MHC/HC10 and pooled-anyquant isolated as labeled secondary sensitivities) on
-        5-part `chem_entity_key`, plus external fungal exact-HC50 corroboration.
-  - R6: Explicitly verifies algebraic identity log10(TI_B) - log10(TI_F) ==
-        log10(MIC_F) - log10(MIC_B) on shared-HC50 entities; directly estimates
-        potency-by-kingdom slope and hemolysis interactions with Holm-Bonferroni control.
-  - R7: Computes and exports explicit Holm-Bonferroni & BH-FDR q-values (within-model
-        9-predictor and across all 27 primary predictor tests) for all biophysical models.
-  - R8: Strict interval-definite MIC potency binning (excluding & counting indeterminate
-        censored intervals) paired with strict `hem_binary_hc50_50uM`.
+Evaluates uncensored MIC vs. uncensored HC50 therapeutic-index distributions
+and non-dominated frontiers across DRAMP 5.0 and GRAMPA x Hemolytik (including
+DRAMP-excluded GRAMPA and sequence-only sensitivities), verifies the algebraic
+paired-TI identity on shared HC50 records, tests kingdom-by-potency
+interactions with Holm-Bonferroni control, fits CC80-equal biophysical models
+with within-model (9-predictor) and combined (27-test) Benjamini-Hochberg FDR
+control, and summarizes interval-definite MIC bins and clinical stages.
 """
 
 from __future__ import annotations
@@ -69,7 +63,7 @@ def _wmedian(vals: np.ndarray, weights: np.ndarray) -> float:
 def assign_interval_definite_mic_bin(
     lo_uM: float, hi_uM: float, is_lc: int, is_rc: int, is_app: int = 0
 ) -> str:
-    """Assign MIC to one of 4 bins ONLY if the entire observed interval falls inside that bin (R8)."""
+    """Assign MIC to one of 4 bins ONLY if the entire observed interval falls inside that bin."""
     if not (math.isfinite(lo_uM) and math.isfinite(hi_uM)) or lo_uM <= 0 or hi_uM <= 0 or is_app == 1:
         return "Indeterminate"
     if is_rc == 1:
@@ -166,7 +160,7 @@ def main() -> None:
     seq_meta = feat_df.merge(cl_df[["sequence", "cc80_cluster", "hc50_cluster", "hc40_cluster"]], on="sequence", how="inner")
 
     # -----------------------------------------------------------------------
-    # 1. DRAMP 5.0 Chemical-Entity Potency x Strict Toxicity Master Table (R1, R12a)
+    # 1. DRAMP 5.0 Chemical-Entity Potency x Strict Toxicity Master Table
     # -----------------------------------------------------------------------
     p_can = pep_df.loc[pep_df["is_canonical_20aa"] == 1].copy()
 
@@ -177,7 +171,7 @@ def main() -> None:
         cyt_all = g.loc[g["cyt_cc50_uM"].notna()]
         cyt_exact = cyt_all.loc[cyt_all["cyt_cc50_is_exact_point"] == 1]
         b_vals = g["hem_binary_hc50_50uM"].dropna().unique()
-        # Require consensus binary label if multiple rows share chem_entity_key (conservative!)
+        # Require consensus binary label if multiple rows share chem_entity_key (conservative)
         b_hem = float(b_vals[0]) if len(b_vals) == 1 else float("nan")
         b_cyt_vals = g["cyt_binary_cc50_50uM"].dropna().unique()
         b_cyt = float(b_cyt_vals[0]) if len(b_cyt_vals) == 1 else float("nan")
@@ -206,7 +200,7 @@ def main() -> None:
 
     d_ent = p_can.groupby("chem_entity_key", sort=True).apply(_agg_tox_entity, include_groups=False).reset_index()
 
-    # DRAMP quantitative STRICT MIC ONLY (is_mic_metric == 1, Bacteria/Fungi only!)
+    # DRAMP quantitative STRICT MIC ONLY (is_mic_metric == 1, Bacteria/Fungi only)
     da_mic = dramp_assays.loc[
         (dramp_assays["is_canonical_20aa"] == 1)
         & (dramp_assays["is_mic_metric"] == 1)
@@ -267,7 +261,7 @@ def main() -> None:
     )
 
     # -----------------------------------------------------------------------
-    # 2. Cross-Database Corroboration: GRAMPA x Hemolytik (ChemEntity + Excl-DRAMP!)
+    # 2. Cross-Database Corroboration: GRAMPA x Hemolytik (ChemEntity + Excl-DRAMP)
     # -----------------------------------------------------------------------
     def _build_gh(g_source: pd.DataFrame, match_key: str) -> pd.DataFrame:
         gb = g_source.loc[g_source["target_kingdom"] == "Bacteria"].groupby(match_key)["value_uM"].median().rename("grampa_bact_mic_uM")
@@ -302,13 +296,13 @@ def main() -> None:
     gh_seq = _build_gh(grampa_df, "sequence")
 
     # -----------------------------------------------------------------------
-    # 3. Quantitative Potency vs. Toxicity Summary Table (Primary = Strict Exact HC50 & Strict MIC!)
+    # 3. Quantitative Potency vs. Toxicity Summary Table (Primary = Strict Exact HC50 & Strict MIC)
     # -----------------------------------------------------------------------
     quant_rows = [
         # PRIMARY: Strict Exact Uncensored HC50 vs Strict Exact MIC on chem_entity_key
         summarize_potency_toxicity_pair(d_master, "dramp_bact_mic_exact_uM", "hem_strict_hc50_exact_uM", "DRAMP5_Bacteria_StrictExactMIC_vs_StrictExactHC50", "Primary_StrictExact"),
         summarize_potency_toxicity_pair(d_master, "dramp_fung_mic_exact_uM", "hem_strict_hc50_exact_uM", "DRAMP5_Fungi_StrictExactMIC_vs_StrictExactHC50", "Primary_StrictExact"),
-        # PRIMARY WITH CENSORED STRICT HC50 (disclosing exact censoring share!)
+        # PRIMARY WITH CENSORED STRICT HC50 (disclosing exact censoring share)
         summarize_potency_toxicity_pair(d_master, "dramp_bact_mic_exact_uM", "hem_strict_hc50_all_uM", "DRAMP5_Bacteria_StrictMIC_vs_StrictHC50_InclCens", "Primary_StrictHC50_InclCens", "hem_strict_hc50_right_censored"),
         summarize_potency_toxicity_pair(d_master, "dramp_fung_mic_exact_uM", "hem_strict_hc50_all_uM", "DRAMP5_Fungi_StrictMIC_vs_StrictHC50_InclCens", "Primary_StrictHC50_InclCens", "hem_strict_hc50_right_censored"),
         # SECONDARY: MHC/HC10 separate endpoint + Cytotoxicity CC50 exact
@@ -316,7 +310,7 @@ def main() -> None:
         summarize_potency_toxicity_pair(d_master, "dramp_fung_mic_exact_uM", "hem_mhc_hc10_uM", "DRAMP5_Fungi_StrictMIC_vs_MHC_HC10_Secondary", "Secondary_MHC_HC10"),
         summarize_potency_toxicity_pair(d_master, "dramp_bact_mic_exact_uM", "cyt_cc50_exact_uM", "DRAMP5_Bacteria_StrictMIC_vs_CytCC50_Exact", "Primary_Cytotoxicity_Exact"),
         summarize_potency_toxicity_pair(d_master, "dramp_fung_mic_exact_uM", "cyt_cc50_exact_uM", "DRAMP5_Fungi_StrictMIC_vs_CytCC50_Exact", "Primary_Cytotoxicity_Exact"),
-        # CROSS-DB CORROBORATION: GRAMPA x Hemolytik (ChemEntity, Excl-DRAMP, & Sequence sensitivity — BOTH Bacteria & Fungi Exact HC50!)
+        # CROSS-DB CORROBORATION: GRAMPA x Hemolytik (ChemEntity, Excl-DRAMP, & Sequence sensitivity — BOTH Bacteria & Fungi Exact HC50)
         summarize_potency_toxicity_pair(gh_chem, "grampa_bact_mic_uM", "hemolytik_hc50_strict_exact_uM", "GRAMPAxHemolytik_ChemEntity_Bacteria_StrictExactHC50", "Corroboration_ChemEntity_Exact"),
         summarize_potency_toxicity_pair(gh_chem, "grampa_fung_mic_uM", "hemolytik_hc50_strict_exact_uM", "GRAMPAxHemolytik_ChemEntity_Fungi_StrictExactHC50", "Corroboration_ChemEntity_Exact"),
         summarize_potency_toxicity_pair(gh_chem_nodramp, "grampa_bact_mic_uM", "hemolytik_hc50_strict_exact_uM", "GRAMPAExclDRAMPxHemolytik_ChemEntity_Bacteria_StrictExactHC50", "Corroboration_ExclDRAMP_Exact"),
@@ -328,7 +322,7 @@ def main() -> None:
     ]
     quant_df = pd.DataFrame(quant_rows)
 
-    # Paired within-entity selectivity index contrast (R6: explicitly verify & record algebraic identity!)
+    # Paired within-entity selectivity index contrast (explicitly verify and record algebraic identity)
     def _paired_ti(df_in: pd.DataFrame, b_col: str, f_col: str, h_col: str) -> dict[str, Any]:
         tri = df_in.dropna(subset=[b_col, f_col, h_col]).copy()
         tri = tri.loc[(tri[b_col] > 0) & (tri[f_col] > 0) & (tri[h_col] > 0)].copy()
@@ -364,7 +358,7 @@ def main() -> None:
     }
 
     # -----------------------------------------------------------------------
-    # 4. Direct Kingdom x Potency Interaction Tests (R6 + R7 Holm-Bonferroni!)
+    # 4. Direct Kingdom x Potency Interaction Tests (+ Holm-Bonferroni)
     # -----------------------------------------------------------------------
     inter_rows: list[dict[str, Any]] = []
     # (a) Continuous slope interaction: log10(strict exact HC50) ~ log10(strict exact MIC) * is_fungi
@@ -430,7 +424,7 @@ def main() -> None:
     inter_df.loc[m_it, "p_holm_interaction_family"] = holm_bonferroni(inter_df.loc[m_it, "p_value"].to_numpy())
 
     # -----------------------------------------------------------------------
-    # 5. Strict Interval-Definite Binary Hemolysis Across Potency Bins (R8!)
+    # 5. Strict Interval-Definite Binary Hemolysis Across Potency Bins
     # -----------------------------------------------------------------------
     bin_order = ["<=4 uM (Very potent)", "4-16 uM (Potent)", "16-64 uM (Moderate)", ">64 uM (Weak)"]
     bin_rows: list[dict[str, Any]] = []
@@ -464,7 +458,7 @@ def main() -> None:
                 "hemolysis_rate_hc50_eq": round(_wmean(m_bin["hem_binary_hc50_50uM"].to_numpy(), w_hc), 6),
             })
 
-    # GRAMPA x Hemolytik corroboration (GRAMPA values are uncensored log10 uM points, matched on chem_entity_key!)
+    # GRAMPA x Hemolytik corroboration (GRAMPA values are uncensored log10 uM points, matched on chem_entity_key)
     for cname, src_df in [("GRAMPAxHemolytik_ChemEntity", gh_chem), ("GRAMPAxHemolytik_SeqOnly", gh_seq)]:
         for kind, mic_c in [("Bacteria", "grampa_bact_mic_uM"), ("Fungi", "grampa_fung_mic_uM")]:
             sub_g = src_df.dropna(subset=[mic_c, "hemolytik_binary_hc50_50uM"]).copy()
@@ -496,7 +490,7 @@ def main() -> None:
     bin_df = pd.DataFrame(bin_rows)
 
     # -----------------------------------------------------------------------
-    # 6. Observed Potency-Selectivity Landscape Points (Strict MIC + Strict HC50 ONLY!)
+    # 6. Observed Potency-Selectivity Landscape Points (Strict MIC + Strict HC50 ONLY)
     # -----------------------------------------------------------------------
     p_df = d_master.dropna(subset=["dramp_any_mic_exact_uM", "hem_strict_hc50_all_uM"]).copy()
     p_df["is_exact_strict_hc50"] = p_df["hem_strict_hc50_exact_uM"].notna().astype(int)
@@ -507,7 +501,7 @@ def main() -> None:
     p_df["log10_hc50"] = np.log10(p_df["hc50_plot_uM"])
     p_df["log10_ti"] = p_df["log10_hc50"] - p_df["log10_mic"]
 
-    # Non-dominated frontier computed STRICTLY on exact uncensored HC50 points!
+    # Non-dominated frontier computed STRICTLY on exact uncensored HC50 points
     p_df["is_pareto_frontier_exact_only"] = 0
     ex_mask = p_df["is_exact_strict_hc50"] == 1
     if int(ex_mask.sum()) > 0:
@@ -571,7 +565,7 @@ def main() -> None:
     regime_df = pd.DataFrame(regime_rows)
 
     # -----------------------------------------------------------------------
-    # 7. Biophysical Multivariable Regressions WITH Explicit Holm & BH-FDR (R7!)
+    # 7. Biophysical Multivariable Regressions WITH Explicit Holm & BH-FDR
     # -----------------------------------------------------------------------
     cont_cols = ["net_charge_ph74", "eisenberg_hydro", "mu_h_alpha", "arg_lys_ratio", "trp_frac", "boman_index", "log_seq_len"]
     predictors = (
@@ -620,7 +614,7 @@ def main() -> None:
                 "n_clusters": n_cl,
             })
 
-    # Model 1: Strict Binary Hemolysis HC50 <= 50 uM (Note: freq_weights avoids statsmodels var_weights+cluster warning!)
+    # Model 1: Strict Binary Hemolysis HC50 <= 50 uM (Note: freq_weights avoids statsmodels var_weights+cluster warning)
     for m_lab, w_col, cl_col, is_p in [
         ("Hemolysis_Logit_RowClustered", None, "cc80_cluster", False),
         ("Hemolysis_Logit_CC80_EqualWt", "w_cc80", "cc80_cluster", True),
@@ -636,7 +630,7 @@ def main() -> None:
             ).fit(cov_type="cluster", cov_kwds={"groups": reg_hem[cl_col]})
         _record_model(mod, "Hemolysis_StrictHC50_le50uM", m_lab, len(reg_hem), int(reg_hem[cl_col].nunique()), True, is_p)
 
-    # Model 2: Strict Exact HC50 log10 TI (PRIMARY!) + All-Strict-HC50 Sensitivity
+    # Model 2: Strict Exact HC50 log10 TI (PRIMARY) + All-Strict-HC50 Sensitivity
     for tag, rdat, is_main in [("ExactStrictHC50", reg_ti_ex, True), ("AllStrictHC50_InclCens", reg_ti_all, False)]:
         for m_lab, w_col, cl_col, is_p in [
             (f"Log10TI_{tag}_OLS_RowClustered", None, "cc80_cluster", False),
@@ -650,7 +644,7 @@ def main() -> None:
             )
             _record_model(mod, f"Log10_TI_{tag}", m_lab, len(rdat), int(rdat[cl_col].nunique()), False, is_p)
 
-    # Model 3: Strict Exact MIC Potency (-log10 MIC) on Exact-HC50 cohort (PRIMARY!) + All-Strict cohort
+    # Model 3: Strict Exact MIC Potency (-log10 MIC) on Exact-HC50 cohort (PRIMARY) + All-Strict cohort
     for tag, rdat, is_main in [("ExactStrictHC50", reg_ti_ex, True), ("AllStrictHC50_InclCens", reg_ti_all, False)]:
         for m_lab, w_col, cl_col, is_p in [
             (f"Potency_{tag}_OLS_RowClustered", None, "cc80_cluster", False),
@@ -664,7 +658,7 @@ def main() -> None:
             _record_model(mod, f"Potency_NegLog10MIC_{tag}", m_lab, len(rdat), int(rdat[cl_col].nunique()), False, is_p)
 
     biophys_mod_df = pd.DataFrame(biophys_rows)
-    # Cross-model 27-test BH-FDR across the 3 primary CC80-equal models!
+    # Cross-model 27-test BH-FDR across the 3 primary CC80-equal models
     m27 = biophys_mod_df["is_primary_family"] == 1
     biophys_mod_df["q_bh_all_27_primary"] = float("nan")
     biophys_mod_df.loc[m27, "q_bh_all_27_primary"] = bh_fdr(biophys_mod_df.loc[m27, "p_value"].to_numpy())
@@ -704,7 +698,7 @@ def main() -> None:
     print(inter_df.to_string(index=False))
     print("\n=== Biophysical Primary CC80-Equal Models (Raw P, Within-9 BH q, All-27 BH q) ===")
     print(biophys_mod_df.loc[biophys_mod_df["is_primary_family"] == 1, ["outcome", "term", "coef_or_logOR", "p_value", "q_bh_within_model", "q_bh_all_27_primary"]].to_string(index=False))
-    print(f"\n[05-v2] Analysis 3 complete in {time.time() - t0:.1f}s.")
+    print(f"\n[05] Analysis 3 complete in {time.time() - t0:.1f}s.")
 
 
 if __name__ == "__main__":

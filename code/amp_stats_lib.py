@@ -566,7 +566,7 @@ def classify_interval_threshold(
     is_approx: int = 0,
     right_strict: int = 1,
 ) -> float:
-    """Strict interval-definite binary classification against `cutoff` (R8 + v4 boundary openness).
+    """Strict interval-definite binary classification against `cutoff`.
 
     Returns:
       1.0 (definite <= cutoff) ONLY if the entire measurement interval lies <= cutoff.
@@ -776,7 +776,7 @@ def cluster_bootstrap_regression_ci(
     pt_rmse = float(math.sqrt(np.mean((y - yhat) ** 2)))
     pt_rho = float(spearmanr(y, yhat).statistic)
 
-    # Vectorized weighted cluster bootstrap (exact R^2 & Spearman via cluster multiplicities, ~25x faster!)
+    # Vectorized weighted cluster bootstrap (exact R^2 & Spearman via cluster multiplicities, ~25x faster)
     cl_codes, _ = pd.factorize(clusters, sort=True)
     n_cl = int(cl_codes.max()) + 1
     if n_cl < 5:
@@ -1013,7 +1013,7 @@ def load_frozen_cv_folds(
         fold_ids[i] = key_to_fold[sk]
 
     if groups is not None:
-        # Strict group-isolation invariant: every group belongs to strictly one fold!
+        # Strict group-isolation invariant: every group belongs to strictly one fold
         grp_fold: dict[Any, int] = {}
         for g_val, f_id in zip(groups.tolist(), fold_ids.tolist()):
             prev = grp_fold.get(g_val)

@@ -1,11 +1,10 @@
 """Unit & scientific regression test suite for the AMP sequence-analog leakage,
 cross-kingdom transfer, potency-selectivity landscape, and assay-missingness pipeline.
 
-Covers core biophysical/statistical invariants PLUS all Major Revision v2
-scientific regression guards:
+Covers core biophysical, parsing, alignment, and statistical invariants:
   1. MW & ug/mL -> uM conversions
   2. Biophysical descriptors & defensin cysteine counts
-  3. Strictly symmetric global NW identity (including exact counterexample A/B exchange!) & multiset bounds
+  3. Strictly symmetric global NW identity (including exact counterexample A/B exchange) & multiset bounds
   4. Strict hemolysis endpoint separation, comparators, paired-list parsing, & explicit-negative rescue
   5. Bibliographic publication-year parsing (rejecting page/article numbers) & per-assay [Ref.PMID] dating
   6. Reference-species self-exclusion in species-to-group transfer (E. coli-only counterexample returns [])
@@ -109,7 +108,7 @@ class TestAmpPipeline(unittest.TestCase):
         aa_idx = {ch: i for i, ch in enumerate(CANONICAL_AA)}
         enc = lambda s: np.array([aa_idx[ch] for ch in s], dtype=np.uint8)
 
-        # R3 exact peer-review counterexamples: MUST satisfy identity(A, B) == identity(B, A)!
+        # counterexamples: MUST satisfy identity(A, B) == identity(B, A)
         for seq_a, seq_b in [
             ("AKKVFKRLEKLFSKIQNWK", "IKKILSKIKKWWK"),
             ("GIVDFAKKVVGGIRNALGI", "GVIKSVLKGVAKTVALGML"),
@@ -142,7 +141,7 @@ class TestAmpPipeline(unittest.TestCase):
             self.assertGreaterEqual(levenshtein_bounded_numba(a1, a2, max(l1, l2)), max(dp, dm))
             self.assertLessEqual(nw_ab, float(np.minimum(c1, c2).sum()) / float(max(l1, l2)) + 1e-6)
 
-    def test_r1_strict_hemolysis_endpoint_and_negative_rescue(self) -> None:
+    def test_strict_hemolysis_endpoint_and_negative_rescue(self) -> None:
         # True no-information sentinels remain untested
         for s in [
             "No hemolysis information or data found in the reference(s) presented in this entry",
@@ -150,66 +149,66 @@ class TestAmpPipeline(unittest.TestCase):
             "Not available",
             "ND",
         ]:
-            h = curate_amp.parse_hemolysis_entry_v2(s, 2500.0)
+            h = curate_amp.parse_hemolysis_entry(s, 2500.0)
             self.assertEqual(h["hem_tested"], 0, msg=s)
             self.assertTrue(math.isnan(h["hem_binary_hc50_50uM"]))
 
-        # Observed negative findings MUST be rescued as tested=1 (NOT missing!)
-        h_neg = curate_amp.parse_hemolysis_entry_v2("Sheep erythrocytes: No hemolysis up tp 500 µg/ml", 2500.0)
+        # Observed negative findings MUST be rescued as tested=1 (NOT missing)
+        h_neg = curate_amp.parse_hemolysis_entry("Sheep erythrocytes: No hemolysis up tp 500 µg/ml", 2500.0)
         self.assertEqual(h_neg["hem_tested"], 1)
         self.assertEqual(h_neg["hem_binary_hc50_50uM"], 0.0)  # 500 ug/mL = 200 uM >= 50 uM
 
-        h_neg_low = curate_amp.parse_hemolysis_entry_v2("No hemolysis below 20 uM", 2500.0)
+        h_neg_low = curate_amp.parse_hemolysis_entry("No hemolysis below 20 uM", 2500.0)
         self.assertEqual(h_neg_low["hem_tested"], 1)
-        self.assertTrue(math.isnan(h_neg_low["hem_binary_hc50_50uM"]))  # 20 < 50 -> indeterminate!
+        self.assertTrue(math.isnan(h_neg_low["hem_binary_hc50_50uM"]))  # 20 < 50 -> indeterminate
 
-        c_lc = curate_amp.parse_cytotoxicity_entry_v2(
+        c_lc = curate_amp.parse_cytotoxicity_entry(
             "[Ref.27058430]no cytotoxicity against human lymphocytes in concentrations ranging from 0.066 to 8.5μmol/L and its LC50=67.8μmol/L",
             2500.0,
         )
         self.assertEqual(c_lc["cyt_tested"], 1)
         self.assertAlmostEqual(c_lc["cyt_cc50_uM"], 67.8, places=3)
 
-        # R1 exact peer-review endpoint & comparator counterexamples:
-        # DRAMP04011: 25% at 50 uM, 50% at 100 uM -> HC50=100 uM -> binary 0.0 (NOT 1.0!)
-        h04011 = curate_amp.parse_hemolysis_entry_v2("[Ref.17128968]25% hemolytic at 50 μM, 50% hemolytic activity at 100 μM against rat red blood cells", 2500.0)
+        # counterexamples:
+        # DRAMP04011: 25% at 50 uM, 50% at 100 uM -> HC50=100 uM -> binary 0.0 (NOT 1.0)
+        h04011 = curate_amp.parse_hemolysis_entry("[Ref.17128968]25% hemolytic at 50 μM, 50% hemolytic activity at 100 μM against rat red blood cells", 2500.0)
         self.assertEqual(h04011["hem_state"], "Tested_Strict_HC50")
         self.assertAlmostEqual(h04011["hem_strict_hc50_uM"], 100.0, places=3)
         self.assertEqual(h04011["hem_binary_hc50_50uM"], 0.0)
 
-        # DRAMP31914: 50% Hemolysis > 64 uM -> HC50 > 64 uM -> binary 0.0 (NOT 1.0!)
-        h31914 = curate_amp.parse_hemolysis_entry_v2("Human erythrocytes: 50% Hemolysis>64µM", 2500.0)
+        # DRAMP31914: 50% Hemolysis > 64 uM -> HC50 > 64 uM -> binary 0.0 (NOT 1.0)
+        h31914 = curate_amp.parse_hemolysis_entry("Human erythrocytes: 50% Hemolysis>64µM", 2500.0)
         self.assertEqual(h31914["hem_state"], "Tested_Strict_HC50")
         self.assertEqual(h31914["hem_strict_hc50_right_censored"], 1)
         self.assertEqual(h31914["hem_binary_hc50_50uM"], 0.0)
 
-        # DRAMP02427: paired list 2.9% & 75% at 12.5 uM & 100 uM -> HC50 in (12.5, 100) -> NaN indeterminate!
-        h02427 = curate_amp.parse_hemolysis_entry_v2("[Ref.21504572] It has 2.9% and 75% hemolysis at concentrations of 12.5 μM and 100 μM against human erythrocytes .", 2500.0)
+        # DRAMP02427: paired list 2.9% & 75% at 12.5 uM & 100 uM -> HC50 in (12.5, 100) -> NaN indeterminate
+        h02427 = curate_amp.parse_hemolysis_entry("[Ref.21504572] It has 2.9% and 75% hemolysis at concentrations of 12.5 μM and 100 μM against human erythrocytes .", 2500.0)
         self.assertTrue(math.isnan(h02427["hem_binary_hc50_50uM"]))
 
-        # DRAMP21337: 50% hemolysis at 75 uM -> binary 0.0 (NOT 1.0!)
-        h21337 = curate_amp.parse_hemolysis_entry_v2("[Ref.31226350] 50% hemolysis at 75 μM for human red blood cells", 2500.0)
+        # DRAMP21337: 50% hemolysis at 75 uM -> binary 0.0 (NOT 1.0)
+        h21337 = curate_amp.parse_hemolysis_entry("[Ref.31226350] 50% hemolysis at 75 μM for human red blood cells", 2500.0)
         self.assertEqual(h21337["hem_binary_hc50_50uM"], 0.0)
 
-        # MHC=20 uM, HC10=20 uM, <20% at 40 uM, >10% at 100 uM, dose-free "non-hemolytic" -> ALL NaN for HC50<=50!
+        # MHC=20 uM, HC10=20 uM, <20% at 40 uM, >10% at 100 uM, dose-free "non-hemolytic" -> ALL NaN for HC50<=50
         for amb in ["MHC=20 uM", "HC10=20 uM", "<20% Hemolysis = 40 uM", ">10% hemolysis at 100 uM", "non-hemolytic"]:
-            ha = curate_amp.parse_hemolysis_entry_v2(amb, 2500.0)
+            ha = curate_amp.parse_hemolysis_entry(amb, 2500.0)
             self.assertEqual(ha["hem_tested"], 1, msg=amb)
             self.assertTrue(math.isnan(ha["hem_binary_hc50_50uM"]), msg=f"Expected NaN for '{amb}', got {ha['hem_binary_hc50_50uM']}")
             self.assertTrue(math.isnan(ha["hem_strict_hc50_uM"]), msg=f"MHC/pct must NOT populate strict HC50 for '{amb}'")
 
         # Unicode subscript HC₅₀>100 uM -> Strict HC50, binary 0.0
-        h_sub = curate_amp.parse_hemolysis_entry_v2("[Ref.22853877]Uninfected red blood cells (HC₅₀>50 μM)", 2500.0)
+        h_sub = curate_amp.parse_hemolysis_entry("[Ref.22853877]Uninfected red blood cells (HC₅₀>50 μM)", 2500.0)
         self.assertEqual(h_sub["hem_state"], "Tested_Strict_HC50")
         self.assertEqual(h_sub["hem_binary_hc50_50uM"], 0.0)
 
-    def test_r12_bibliographic_year_and_per_assay_pmid_dating(self) -> None:
-        # Page/article numbers MUST NOT be mistaken for publication years!
+    def test_bibliographic_year_and_per_assay_pmid_dating(self) -> None:
+        # Page/article numbers MUST NOT be mistaken for publication years
         self.assertEqual(curate_amp.parse_single_ref_year("Parasitol Res. 2019 Jun;118(6):1993-1998."), 2019.0)
         self.assertEqual(curate_amp.parse_single_ref_year("Cells. 2020 Aug 29;9(9):1989."), 2020.0)
         self.assertEqual(curate_amp.parse_single_ref_year("Biochemistry 2006; 45: 14285-14297."), 2006.0)
 
-        # DRAMP29092: mixed 2020 fungal ref + 2015 bacterial ref -> per-assay years separated cleanly!
+        # DRAMP29092: mixed 2020 fungal ref + 2015 bacterial ref -> per-assay years separated cleanly
         rmap = curate_amp.parse_dramp_reference_map(
             "32731574##26028561",
             "Antibiotics (Basel). 2020 Jul 28;9(8):454.##Biochem Biophys Res Commun. 2015 Jul 31;463(3):322-8.",
@@ -226,8 +225,8 @@ class TestAmpPipeline(unittest.TestCase):
         self.assertEqual(by_sp["Candida albicans"]["assay_pub_year"], 2020.0)
         self.assertEqual(by_sp["Escherichia coli"]["assay_pub_year"], 2015.0)
 
-    def test_r4_reference_species_self_exclusion_counterexample(self) -> None:
-        # Synthetic dataset with 20 sequences tested ONLY on E. coli -> MUST produce NO Gram-negative transfer row!
+    def test_reference_species_self_exclusion(self) -> None:
+        # Synthetic dataset with 20 sequences tested ONLY on E. coli -> MUST produce NO Gram-negative transfer row
         df_ecoli_only = pd.DataFrame({
             "chem_entity_key": [f"SEQ{i:02d}|C:Free|N:Free|S:L_only|T:Linear" for i in range(20)],
             "sequence": [f"KLAKLAKKLAKL{i:02d}" for i in range(20)],
@@ -243,26 +242,26 @@ class TestAmpPipeline(unittest.TestCase):
             "target_group", ["Gram_Negative_Bacteria"], "SYNTH_TEST",
             entity_col="chem_entity_key",
         )
-        self.assertEqual(len(out), 0, "E. coli-only cohort must NEVER self-match into Gram_Negative_Bacteria!")
+        self.assertEqual(len(out), 0, "E. coli-only cohort must NEVER self-match into Gram_Negative_Bacteria")
 
-    def test_r8_interval_definite_censoring_and_taxonomy(self) -> None:
-        # MIC > 8 vs 16 uM MUST be indeterminate (NaN), NOT 2x-substituted into <=16!
+    def test_interval_definite_censoring_and_taxonomy(self) -> None:
+        # MIC > 8 vs 16 uM MUST be indeterminate (NaN), NOT 2x-substituted into <=16
         self.assertTrue(math.isnan(classify_interval_threshold(8.0, 8.0, is_left_censored=0, is_right_censored=1, cutoff=16.0)))
         self.assertEqual(classify_interval_threshold(16.0, 16.0, is_left_censored=0, is_right_censored=1, cutoff=16.0), 0.0)
         self.assertEqual(classify_interval_threshold(8.0, 8.0, is_left_censored=1, is_right_censored=0, cutoff=16.0), 1.0)
-        # Range 8-32 spanning 16 -> indeterminate!
+        # Range 8-32 spanning 16 -> indeterminate
         self.assertTrue(math.isnan(classify_interval_threshold(8.0, 32.0, is_left_censored=0, is_right_censored=0, cutoff=16.0)))
-        # Approximate ~16 -> indeterminate!
+        # Approximate ~16 -> indeterminate
         self.assertTrue(math.isnan(classify_interval_threshold(16.0, 16.0, is_left_censored=0, is_right_censored=0, cutoff=16.0, is_approx=1)))
-        # Interval-definite MIC bin for >8 -> Indeterminate!
+        # Interval-definite MIC bin for >8 -> Indeterminate
         self.assertEqual(analysis3_mod.assign_interval_definite_mic_bin(8.0, 8.0, 0, 1, 0), "Indeterminate")
         self.assertEqual(analysis3_mod.assign_interval_definite_mic_bin(64.0, 64.0, 0, 1, 0), ">64 uM (Weak)")
-        # Taxonomy separation: Neurospora crassa is NOT a plant pathogen; Phytophthora is Oomycete!
+        # Taxonomy separation: Neurospora crassa is NOT a plant pathogen; Phytophthora is Oomycete
         self.assertEqual(curate_amp.classify_target_organism("Neurospora crassa")[1], "Fungi_Filamentous_Model_Saprophyte")
         self.assertEqual(curate_amp.target_kingdom(curate_amp.classify_target_organism("Phytophthora infestans")[1]), "Oomycete")
 
-    def test_r9_direct_ed1_vs_transitive_ed1_chain_and_r12a_chem_key(self) -> None:
-        # AAAA -> AAAK -> AAKK: AAAA and AAKK are in the same ED1 component, but d_Lev(AAAA, AAKK) == 2 (NOT direct ED1!)
+    def test_direct_ed1_vs_transitive_component_and_chem_key(self) -> None:
+        # AAAA -> AAAK -> AAKK: AAAA and AAKK are in the same ED1 component, but d_Lev(AAAA, AAKK) == 2 (NOT direct ED1)
         aa_idx = {ch: i for i, ch in enumerate(CANONICAL_AA)}
         enc = lambda s: np.array([aa_idx[ch] for ch in s], dtype=np.uint8)
         seqs = ["AAAA", "AAAK", "AAKK"]
@@ -275,16 +274,16 @@ class TestAmpPipeline(unittest.TestCase):
                     direct_adj[i].add(j)
                     direct_adj[j].add(i)
         self.assertEqual(uf.find(0), uf.find(2))      # Same transitive ED1 component
-        self.assertNotIn(2, direct_adj[0])            # NOT a direct single-edit neighbor!
+        self.assertNotIn(2, direct_adj[0])            # NOT a direct single-edit neighbor
 
-        # R12a chemical-entity key distinguishes Free vs Amidated and L vs D
+        # chemical-entity key distinguishes Free vs Amidated and L vs D
         k1 = curate_amp.make_chem_entity_key("KLAKLAK", "Free", "Free", "L_only", "Linear")
         k2 = curate_amp.make_chem_entity_key("KLAKLAK", "Amidated", "Free", "L_only", "Linear")
         k3 = curate_amp.make_chem_entity_key("KLAKLAK", "Free", "Free", "D_or_Mixed", "Linear")
         self.assertEqual(len({k1, k2, k3}), 3)
 
     def test_exact_reranked_weighted_spearman_matches_scipy(self) -> None:
-        # Verify Numba exact reranked Spearman matches brute-force materialized scipy.stats.spearmanr with ties!
+        # Verify Numba exact reranked Spearman matches brute-force materialized scipy.stats.spearmanr with ties
         rng = np.random.default_rng(42)
         x = rng.choice([1.0, 2.0, 2.0, 3.5, 5.0, 8.0], size=40)
         y = x * 0.7 + rng.choice([-1.0, 0.0, 0.0, 1.5], size=40)
@@ -335,7 +334,7 @@ class TestAmpPipeline(unittest.TestCase):
     def test_pareto_frontier_equality_dominance_and_exact_ties(self) -> None:
         # Exact Pareto condition: p non-dominated iff NOT EXISTS q with x_q<=x_p, y_q>=y_p, (x_q<x_p or y_q>y_p)
         # (1.0, 100) strictly dominates (2.0, 100) [equal y, smaller x] and (1.0, 50) [equal x, larger y];
-        # exact tie (1.0, 100) and (1.0, 100) are mutually non-dominated (both True)!
+        # exact tie (1.0, 100) and (1.0, 100) are mutually non-dominated (both True)
         x = np.array([1.0, 2.0, 1.0, 1.0, 3.0, 3.0])
         y = np.array([100.0, 100.0, 50.0, 100.0, 200.0, 150.0])
         mask = pareto_frontier_mask(x, y)
@@ -352,41 +351,41 @@ class TestAmpPipeline(unittest.TestCase):
 
     def test_hemolytik1046_and_strict_comparator_boundaries(self) -> None:
         # 1. Exact Hemolytik1046 counterexample: contradictory parenthetical "(non-hemolytic)" after 60.8% at 100 uM
-        #    MUST remain indeterminate (NaN), NOT negative (0)!
-        h1046 = curate_amp.parse_hemolysis_entry_v2(
+        # MUST remain indeterminate (NaN), NOT negative (0)
+        h1046 = curate_amp.parse_hemolysis_entry(
             "60.8% hemolysis at 100μM ; 60.8% hemolysis at 100μM (non-hemolytic)", mw_da=3000.0
         )
         self.assertTrue(math.isnan(h1046["hem_binary_hc50_50uM"]), f"Hemolytik1046 must be indeterminate, got {h1046}")
         self.assertTrue(math.isnan(h1046["hem_nonhem_bound_uM"]))
-        # Genuine "~0% hemolysis at 200uM (non-hemolytic)" MUST stay definite 0!
-        h2195 = curate_amp.parse_hemolysis_entry_v2(
+        # Genuine "~0% hemolysis at 200uM (non-hemolytic)" MUST stay definite 0
+        h2195 = curate_amp.parse_hemolysis_entry(
             "~0% hemolysis at 200μM (non-hemolytic) ; ~0% hemolysis at 200μM (non-hemolytic)", mw_da=1200.0
         )
         self.assertEqual(h2195["hem_binary_hc50_50uM"], 0.0)
 
         # 2. Strict '>' vs non-strict '>=' at the exact cutoff (50 uM / 16 uM):
-        #    HC50 >= 50 uM allows HC50 == 50 -> indeterminate; HC50 > 50 uM -> definite 0!
+        # HC50 >= 50 uM allows HC50 == 50 -> indeterminate; HC50 > 50 uM -> definite 0
         self.assertTrue(math.isnan(classify_interval_threshold(50.0, 50.0, 0, 1, 50.0, right_strict=0)))
         self.assertEqual(classify_interval_threshold(50.0, 50.0, 0, 1, 50.0, right_strict=1), 0.0)
         self.assertEqual(classify_interval_threshold(64.0, 64.0, 0, 1, 50.0, right_strict=0), 0.0)
-        h_ge50 = curate_amp.parse_hemolysis_entry_v2("HC50 >= 50 uM", mw_da=2000.0)
-        h_gt50 = curate_amp.parse_hemolysis_entry_v2("HC50 > 50 uM", mw_da=2000.0)
+        h_ge50 = curate_amp.parse_hemolysis_entry("HC50 >= 50 uM", mw_da=2000.0)
+        h_gt50 = curate_amp.parse_hemolysis_entry("HC50 > 50 uM", mw_da=2000.0)
         self.assertTrue(math.isnan(h_ge50["hem_binary_hc50_50uM"]))
         self.assertEqual(h_gt50["hem_binary_hc50_50uM"], 0.0)
 
-        # 3. "No hemolysis below 50 uM" does NOT observe 50 uM -> indeterminate; "up to 50 uM" -> definite 0!
-        h_below50 = curate_amp.parse_hemolysis_entry_v2("No hemolysis below 50 uM", mw_da=2000.0)
-        h_upto50 = curate_amp.parse_hemolysis_entry_v2("No hemolysis up to 50 uM", mw_da=2000.0)
-        h_below100 = curate_amp.parse_hemolysis_entry_v2("No hemolysis below 100 uM", mw_da=2000.0)
+        # 3. "No hemolysis below 50 uM" does NOT observe 50 uM -> indeterminate; "up to 50 uM" -> definite 0
+        h_below50 = curate_amp.parse_hemolysis_entry("No hemolysis below 50 uM", mw_da=2000.0)
+        h_upto50 = curate_amp.parse_hemolysis_entry("No hemolysis up to 50 uM", mw_da=2000.0)
+        h_below100 = curate_amp.parse_hemolysis_entry("No hemolysis below 100 uM", mw_da=2000.0)
         self.assertTrue(math.isnan(h_below50["hem_binary_hc50_50uM"]))
         self.assertEqual(h_upto50["hem_binary_hc50_50uM"], 0.0)
         self.assertEqual(h_below100["hem_binary_hc50_50uM"], 0.0)
 
-        # 4. Paired percentage list with leading comparator MUST NOT drop '<' or '<=' to produce false positive 1!
-        h_pair_lt = curate_amp.parse_hemolysis_entry_v2(
+        # 4. Paired percentage list with leading comparator MUST NOT drop '<' or '<=' to produce false positive 1
+        h_pair_lt = curate_amp.parse_hemolysis_entry(
             "<50% and 75% hemolysis at concentrations of 50 uM and 100 uM", mw_da=2000.0
         )
-        h_pair_le = curate_amp.parse_hemolysis_entry_v2(
+        h_pair_le = curate_amp.parse_hemolysis_entry(
             "<=50% and 75% hemolysis at concentrations of 50 uM and 100 uM", mw_da=2000.0
         )
         self.assertNotEqual(h_pair_lt["hem_binary_hc50_50uM"], 1.0)

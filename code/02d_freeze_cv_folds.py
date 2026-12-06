@@ -222,7 +222,7 @@ def main() -> None:
                 gcol, df_t2[gcol].to_numpy() if gcol else None, is_regression=False,
             )
 
-    # 4. Analysis 4 Full-Corpus PU split (10,145 DRAMP sequences, strictly distinct from Track 2A!)
+    # 4. Analysis 4 Full-Corpus PU split (10,145 DRAMP sequences, strictly distinct from Track 2A)
     u_pu = (
         p_can.groupby("sequence", as_index=False)
         .agg(hem_binary_hc50_50uM=("hem_binary_hc50_50uM", _cons_bin))
@@ -239,14 +239,14 @@ def main() -> None:
 
     frozen_df = pd.concat(records, ignore_index=True)
 
-    # Cross-check 100.0% identity against archived OOF predictions BEFORE saving!
+    # Cross-check 100.0% identity against archived OOF predictions BEFORE saving
     pu_oof_path = RESULTS / "pu_ml_oof_predictions.csv"
     if pu_oof_path.exists():
         pu_oof = pd.read_csv(pu_oof_path)
         sub_pu = frozen_df.loc[frozen_df["split_key"] == "Analysis4_PU_FullCorpus::FullCorpus_CC80_Blocked5CV"]
         m_pu = pu_oof.merge(sub_pu, left_on="sequence", right_on="sample_key", how="inner")
-        assert len(m_pu) == len(pu_oof), "PU OOF sequence mismatch!"
-        assert int((m_pu["fold_corpus_cc80"] != m_pu["fold_id"]).sum()) == 0, "PU fold mismatch!"
+        assert len(m_pu) == len(pu_oof), "PU OOF sequence mismatch"
+        assert int((m_pu["fold_corpus_cc80"] != m_pu["fold_id"]).sum()) == 0, "PU fold mismatch"
         print(f"[02d] Cross-checked PU OOF: {len(m_pu):,}/{len(pu_oof):,} exact fold matches (0 mismatches).")
 
     ml_oof_path = RESULTS / "ml_oof_audit.csv"
@@ -265,7 +265,7 @@ def main() -> None:
             mg = grp.merge(sub_f, on="sample_key", how="inner")
             assert len(mg) == len(grp), f"Row mismatch on {sk}: {len(mg)} vs {len(grp)}"
             n_diff = int((mg["fold"] != mg["fold_id"]).sum())
-            assert n_diff == 0, f"Fold mismatch on {sk}: {n_diff} diffs!"
+            assert n_diff == 0, f"Fold mismatch on {sk}: {n_diff} diffs"
             total_chk += len(mg)
         print(f"[02d] Cross-checked ML OOF across all exported CV regimes: {total_chk:,}/{len(cv_oof):,} exact fold matches (0 mismatches).")
 
@@ -276,18 +276,18 @@ def main() -> None:
     proto_lf_sha = hashlib.sha256(
         (PROTOCOL / "preanalysis_protocol.json").read_bytes().replace(b"\r\n", b"\n")
     ).hexdigest()
-    addendum_lf_sha = hashlib.sha256(
-        (PROTOCOL / "major_revision_addendum.json").read_bytes().replace(b"\r\n", b"\n")
+    amendment_lf_sha = hashlib.sha256(
+        (PROTOCOL / "protocol_amendment.json").read_bytes().replace(b"\r\n", b"\n")
     ).hexdigest()
 
     manifest = {
-        "schema_version": "4.0_portable_frozen_cv_folds",
+        "schema_version": "1.0_portable_frozen_cv_folds",
         "seed": SEED,
         "n_splits_total": int(len(split_meta)),
         "total_fold_rows": int(len(frozen_df)),
         "frozen_cv_folds_parquet_sha256": pq_sha,
         "preanalysis_protocol_sha256_lf": proto_lf_sha,
-        "major_revision_addendum_sha256_lf": addendum_lf_sha,
+        "protocol_amendment_sha256_lf": amendment_lf_sha,
         "generation_environment": {
             "python": platform.python_version(),
             "platform": platform.platform(),
@@ -300,7 +300,9 @@ def main() -> None:
         },
         "splits": split_meta,
     }
-    (PROTOCOL / "frozen_cv_folds_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    (PROTOCOL / "frozen_cv_folds_manifest.json").write_bytes(
+        (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
+    )
     print(
         f"[02d] Saved {out_pq.name} ({out_pq.stat().st_size/1e6:.2f} MB, {len(split_meta)} splits, "
         f"{len(frozen_df):,} rows, SHA-256={pq_sha[:16]}...)"

@@ -1,17 +1,10 @@
-"""Step 02b (Major Revision v2): Strictly symmetric exact all-pairs sequence-analog
-(Levenshtein d <= 1, 2, 3), exact length->=8 substring linkage (zero bucket skips),
-percolation curve (30%-95% symmetric global NW identity), longest-first representative
-heuristic (HC), and transitive single-linkage (CC) clustering across all unified
-canonical AMP sequences.
+"""Step 02b: Symmetric all-pairs sequence-analog audit and homology clustering.
 
-Upgrades in v2:
-  - Uses strictly symmetric global_nw_identity_numba (identity(A,B) == identity(B,A))
-    with runtime exchange-symmetry verification.
-  - Exact rarest-8-mer substring index with zero >400 bin skipping.
-  - True direct within-corpus ED==1 and ED<=3/substring neighbor counts separated
-    from transitive component counts (resolving R9).
-  - Explicit graph_completeness tagging (Exact_AllPairs_Eq1 for >=40% vs
-    Candidate_3mer_Seeded_LowerBound for 30%) and exact terminology for HC heuristic (R14).
+Computes exact Levenshtein edit distance (d <= 1, 2, 3), exact length->=8
+substring links, symmetric global Needleman-Wunsch identity percolation
+(95%-40% exhaustive via multiset bounds; 30% 3-mer-seeded candidate lower
+bound), transitive single-linkage components (CC), and a custom longest-first
+representative heuristic (HC) across all unified canonical AMP sequences.
 """
 
 from __future__ import annotations
@@ -320,7 +313,7 @@ def main() -> None:
         cur += len(enc)
     flat_seqs = np.concatenate(buf)
 
-    # Runtime symmetry invariant check (including reviewer's exact counterexample!)
+    # Runtime symmetry invariant check
     rng_sym = np.random.default_rng(20261130)
     a_test = np.array([aa_idx[c] for c in "AKKVFKRLEKLFSKIQNWK"], dtype=np.uint8)
     b_test = np.array([aa_idx[c] for c in "IKKILSKIKKWWK"], dtype=np.uint8)
@@ -333,27 +326,27 @@ def main() -> None:
         s_i = flat_seqs[offsets[ii] : offsets[ii] + lengths[ii]]
         s_j = flat_seqs[offsets[jj] : offsets[jj] + lengths[jj]]
         assert abs(global_nw_identity_numba(s_i, s_j) - global_nw_identity_numba(s_j, s_i)) < 1e-12
-    print(f"[02b-v2] Verified exact exchange symmetry on 1,001 pairs (counterexample AB=BA={id_ab:.6f}).", flush=True)
+    print(f"[02b] Verified exact exchange symmetry on 1,001 pairs (counterexample AB=BA={id_ab:.6f}).", flush=True)
 
     edge_cache = DATA_CURATED / "exact_nw40_ed3_edges.npz"
     use_cache = False
     if edge_cache.exists():
         npz_chk = np.load(edge_cache)
-        if "symmetric_v2" in npz_chk and int(npz_chk["n_seqs"]) == n:
+        if "symmetric_nw" in npz_chk and int(npz_chk["n_seqs"]) == n:
             use_cache = True
             u_all, v_all, d_all, id_all = npz_chk["u"], npz_chk["v"], npz_chk["d"], npz_chk["ident"]
             u_sub, v_sub = npz_chk["u_sub"], npz_chk["v_sub"]
             u30_extra, v30_extra, id30_extra = npz_chk["u30"], npz_chk["v30"], npz_chk["id30"]
-            print(f"[02b-v2] Loaded cached symmetric v2 edges ({len(u_all):,} exact NW>=0.40/ED<=3 edges).", flush=True)
+            print(f"[02b] Loaded cached symmetric exact edges ({len(u_all):,} exact NW>=0.40/ED<=3 edges).", flush=True)
 
     if not use_cache:
-        print(f"[02b-v2] Running symmetric exact all-pairs (N={n:,}, {n*(n-1)//2:,} pairs) scan ...", flush=True)
+        print(f"[02b] Running symmetric exact all-pairs (N={n:,}, {n*(n-1)//2:,} pairs) scan ...", flush=True)
         u_all, v_all, d_all, id_all = find_exact_ed3_and_nw_edges(
             flat_seqs, offsets, lengths, aa_counts, nw_min_thresh=0.40
         )
         u_sub, v_sub = find_exact_substrings_len8(seqs)
 
-        # 3-mer candidate graph for 30%-40% identity band (explicitly labeled candidate lower bound!)
+        # 3-mer candidate graph for 30%-40% identity band (explicitly labeled candidate lower bound)
         k3_to_col: dict[str, int] = {}
         r_idx, c_idx = [], []
         for i, s in enumerate(seqs):
@@ -381,13 +374,13 @@ def main() -> None:
 
         np.savez_compressed(
             edge_cache,
-            symmetric_v2=np.array(1, dtype=np.int8),
+            symmetric_nw=np.array(1, dtype=np.int8),
             n_seqs=np.array(n, dtype=np.int32),
             u=u_all, v=v_all, d=d_all, ident=id_all,
             u_sub=u_sub, v_sub=v_sub,
             u30=u30_extra, v30=v30_extra, id30=id30_extra,
         )
-        print(f"[02b-v2] Saved symmetric {edge_cache.name} ({edge_cache.stat().st_size / 1e6:.2f} MB) in {time.time() - t0:.2f}s.", flush=True)
+        print(f"[02b] Saved symmetric {edge_cache.name} ({edge_cache.stat().st_size / 1e6:.2f} MB) in {time.time() - t0:.2f}s.", flush=True)
 
     # 1. Percolation Phase-Transition Curve (30% to 95%)
     u30_all = np.concatenate([u_all[id_all >= 0.40], u30_extra])
@@ -505,7 +498,7 @@ def main() -> None:
     cl_df = pd.DataFrame(cl_data)
     cl_df.to_parquet(DATA_CURATED / "peptide_homology_clusters.parquet", index=False)
 
-    # 3. True DIRECT within-corpus neighbor counts vs transitive component counts (R9 fix!)
+    # 3. True DIRECT within-corpus neighbor counts vs transitive component counts
     dramp_seqs = set(pd.read_parquet(DATA_CURATED / "dramp5_peptides.parquet").query("is_canonical_20aa == 1")["sequence"])
     grampa_seqs = set(pd.read_parquet(DATA_CURATED / "grampa_mic_assays.parquet")["sequence"])
     hem_seqs = set(pd.read_parquet(DATA_CURATED / "hemolytik_assays.parquet")["sequence"])
@@ -574,10 +567,10 @@ def main() -> None:
     )
     print(perc_df.to_string(index=False))
     print(
-        f"[02b-v2] Direct within-corpus ED1: DRAMP {audit['dramp5_within_corpus']['direct_ed1_within_corpus']['frac_sequences_with_direct_neighbor']*100:.2f}%, "
+        f"[02b] Direct within-corpus ED1: DRAMP {audit['dramp5_within_corpus']['direct_ed1_within_corpus']['frac_sequences_with_direct_neighbor']*100:.2f}%, "
         f"GRAMPA {audit['grampa_within_corpus']['direct_ed1_within_corpus']['frac_sequences_with_direct_neighbor']*100:.2f}%."
     )
-    print(f"[02b-v2] Done in {time.time() - t0:.2f}s.")
+    print(f"[02b] Done in {time.time() - t0:.2f}s.")
 
 
 if __name__ == "__main__":

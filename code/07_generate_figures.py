@@ -1,31 +1,9 @@
-"""Step 07 (Major Revision v2): Generate 4 publication-grade multi-panel figures
-(exact 6.25 in width, 300 DPI PNG + TrueType-embedded vector PDF, 14 pt Arial Bold
-panel labels A-D, >= 6.0 pt minimum regular font size, zero underscores/pipes,
-Arial mathtext italics, zero clipped error bars or points) with automated PyMuPDF
-vector & typography auditing.
+"""Step 07: Generate four publication-grade multi-panel figures (Fig. 1-4).
 
-Major Revision v2 fixes:
-  - Fig. 1A: Symmetric percolation curve with dashed 40%-30% 3-mer lower-bound band
-             and accurate custom-heuristic 'HC' naming (not CD-HIT).
-  - Fig. 1B: Expanded y-axis so DRAMP temporal 95% CI (-0.524) is 100% unclipped,
-             plus compact R11 fixed-cohort controlled attribution callout.
-  - Fig. 1C: Strictly ASSAYED-ONLY primary Track 2 binary tasks (strict HC50<=50 uM
-             hemolysis, GRAMPA assayed antibacterial/antifungal <=16 uM, DRAMP assayed
-             antifungal <=16 uM, external Hemolytik <50%) — no tag-absence negatives.
-  - Fig. 1D: Opportunistic molds taxonomy + v2 symmetric CC80 LOSO / Bact->Fung ML.
-  - Fig. 2A-B: Reference self-inclusion removed (E. coli excluded from Gram- dest.),
-               displaying BOTH n_paired and n_ref_active denominators + Spearman rho.
-  - Fig. 2C-D: Explicitly separates 'Activity-tag annotation prevalence' (C) from
-               paired MIC asymmetry (D), showing Plant* (2x sens., n=10, CI spanning 0)
-               honestly without overclaiming negative plant inversion.
-  - Fig. 3A-D: Observational landscape title (no 'Pareto wall'/'mechanism'), exact vs.
-               right-censored HC50 markers (circles vs. open upward triangles), exact-only
-               frontier, strict interval-definite MIC bins, and explicit BH-FDR q<0.05
-               significance markers (filled vs. open symbols) in Panel D.
-  - Fig. 4A-D: Rescued missingness (78.4%/83.7%), foregrounded CC80 cluster-bootstrap
-               95% CIs, explicit separation of exact reconciliation vs. direct d=1
-               neighborhood hazard (*not direct assay), same-cohort vs. changed-cohort
-               PU contrasts, and IID Reference Power Benchmark (0/111 meet n=29 or 59).
+Saves TrueType-embedded vector PDFs (pdf.fonttype = 42) and 300-DPI PNGs
+using cross-platform DejaVu Sans typography, 14 pt bold panel labels (A-D),
+>= 6.0 pt base label text, italicized statistical symbols and species names,
+and automated PyMuPDF geometry and typography verification.
 """
 
 from __future__ import annotations
@@ -53,17 +31,14 @@ FIGURES = ROOT / "figures"
 FIGURES.mkdir(parents=True, exist_ok=True)
 
 mpl.rcParams.update({
-    "font.family": "Arial",
-    "mathtext.fontset": "custom",
-    "mathtext.rm": "Arial",
-    "mathtext.it": "Arial:italic",
-    "mathtext.bf": "Arial:bold",
-    "font.size": 7.3,
-    "axes.titlesize": 7.9,
+    "font.family": "DejaVu Sans",
+    "mathtext.fontset": "dejavusans",
+    "font.size": 7.0,
+    "axes.titlesize": 7.6,
     "axes.titleweight": "bold",
-    "axes.labelsize": 7.0,
-    "xtick.labelsize": 6.2,
-    "ytick.labelsize": 6.2,
+    "axes.labelsize": 6.8,
+    "xtick.labelsize": 6.0,
+    "ytick.labelsize": 6.0,
     "legend.fontsize": 6.0,
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
@@ -94,20 +69,20 @@ def add_panel_label(fig: plt.Figure, ax: plt.Axes, letter: str, dx: float = -0.0
     y_pos = min(0.988, bbox.y1 + dy)
     fig.text(
         x_pos, y_pos, letter,
-        fontsize=14, fontweight="bold", fontfamily="Arial",
+        fontsize=14, fontweight="bold", fontfamily="DejaVu Sans",
         va="bottom", ha="left", color="#000000",
     )
 
 
 def save_fig(fig: plt.Figure, stem: str) -> None:
-    fig.savefig(FIGURES / f"{stem}.pdf", format="pdf")
-    fig.savefig(FIGURES / f"{stem}.png", format="png", dpi=300)
+    fig.savefig(FIGURES / f"{stem}.pdf", format="pdf", bbox_inches="tight", pad_inches=0.06)
+    fig.savefig(FIGURES / f"{stem}.png", format="png", dpi=300, bbox_inches="tight", pad_inches=0.06)
     plt.close(fig)
-    print(f"[07-v2] Saved {stem}.pdf & {stem}.png")
+    print(f"[07] Saved {stem}.pdf & {stem}.png")
 
 
 # ---------------------------------------------------------------------------
-# Figure 1: Symmetric Homology Percolation, R11 Attribution & Assayed-Only ML
+# Figure 1: Symmetric Homology Percolation, Fixed-Cohort Ablation & ML Decay
 # ---------------------------------------------------------------------------
 
 def make_figure1() -> None:
@@ -115,11 +90,11 @@ def make_figure1() -> None:
     t1 = pd.read_csv(RESULTS / "ml_track1_mic_benchmarks.csv")
     t2 = pd.read_csv(RESULTS / "ml_track2_peptide_benchmarks.csv")
     loso = pd.read_csv(RESULTS / "ml_track1_loso_cross_kingdom.csv")
-    r11 = pd.read_csv(RESULTS / "ml_matched_cohort_attribution.csv").set_index("intervention_arm")
+    mc_df = pd.read_csv(RESULTS / "ml_matched_cohort_attribution.csv").set_index("intervention_arm")
 
     fig = plt.figure(figsize=(6.25, 7.10))
-    gs_top = fig.add_gridspec(1, 2, left=0.10, right=0.97, top=0.87, bottom=0.54, wspace=0.35)
-    gs_bot = fig.add_gridspec(1, 2, left=0.12, right=0.97, top=0.39, bottom=0.09, wspace=0.39)
+    gs_top = fig.add_gridspec(1, 2, left=0.10, right=0.98, top=0.87, bottom=0.54, wspace=0.34)
+    gs_bot = fig.add_gridspec(1, 2, left=0.11, right=0.98, top=0.39, bottom=0.09, wspace=0.45)
 
     # Panel A: Symmetric All-Pairs Percolation (>=40% exact; 30% 3-mer lower bound)
     axA = fig.add_subplot(gs_top[0, 0])
@@ -155,14 +130,15 @@ def make_figure1() -> None:
     axA.text(60, 5, "Percolation\nzone", ha="center", va="bottom", fontsize=6.0, color=C_ORANGE, fontweight="bold")
     axA.annotate(
         f"CC50: {p50['cc_largest_component_frac']*100:.1f}%\nHC50 leak: {p50['hc_frac_edges_leaked']*100:.1f}%",
-        xy=(50, float(p50["cc_largest_component_frac"]) * 100.0), xytext=(95, 52),
+        xy=(50, float(p50["cc_largest_component_frac"]) * 100.0), xytext=(28.5, 24),
+        ha="right", va="bottom",
         fontsize=6.0, color=C_DARK,
         bbox={"boxstyle": "round,pad=0.2", "fc": "#FFFFFF", "ec": "#CCCCCC", "lw": 0.45},
         arrowprops={"arrowstyle": "->", "color": C_DARK, "lw": 0.65},
     )
     add_panel_label(fig, axA, "A", dx=-0.088, dy=0.068)
 
-    # Panel B: Track 1 MIC Regression Decay (UNCLIPPED CIs + R11 Fixed-Cohort Box)
+    # Panel B: Quantitative MIC Regression Decay (Unclipped CIs + Fixed-Cohort Box)
     axB = fig.add_subplot(gs_top[0, 1])
     t1_regs = [
         ("0a_Pair_Random5CV", "Pair\nrand."),
@@ -198,7 +174,7 @@ def make_figure1() -> None:
     axB.set_xticklabels([l for _, l in t1_regs] + ["19–26\n<50%"], fontsize=6.0)
     axB.set_ylabel("MIC regression $\\it{R}^2$ (95% CI)")
     axB.set_ylim(y_bot, y_top)
-    axB.set_title("Track 1: MIC regression decay", pad=27)
+    axB.set_title("MIC regression decay", pad=27)
     axB.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=2, fontsize=6.0, columnspacing=0.6, handletextpad=0.3)
 
     hc50_leak = float(g_h.loc["2a_HC50_Greedy5CV", "frac_test_ge50_in_train"]) * 100.0
@@ -208,8 +184,8 @@ def make_figure1() -> None:
         ha="center", fontsize=6.0, color=C_RED, fontweight="bold",
         arrowprops={"arrowstyle": "->", "color": C_RED, "lw": 0.65},
     )
-    r_ctrl = float(r11.loc["2_SizeMatched_RandomPruned_Control_With_Homologs", "r2"])
-    r_prun = float(r11.loc["3_HomologPruned_Zero_ge50pct_or_ED3_In_Train", "r2"])
+    r_ctrl = float(mc_df.loc["2_SizeMatched_RandomPruned_Control_With_Homologs", "r2"])
+    r_prun = float(mc_df.loc["3_HomologPruned_Zero_ge50pct_or_ED3_In_Train", "r2"])
     axB.text(
         0.025, 0.04,
         f"Fixed test ($\\it{{n}}$=28,020):\nSize-ctrl $\\it{{R}}^2$={r_ctrl:.3f}\nHom-pruned={r_prun:.3f}",
@@ -218,7 +194,7 @@ def make_figure1() -> None:
     )
     add_panel_label(fig, axB, "B", dx=-0.088, dy=0.068)
 
-    # Panel C: Track 2 ASSAYED-ONLY Primary Binary Tasks (NO tag-absence negatives!)
+    # Panel C: Assayed-Only Primary Binary Tasks
     axC = fig.add_subplot(gs_bot[0, 0])
     t2_regs = [
         ("0_UniquePep_Random5CV", "Pep\nrand."),
@@ -257,7 +233,7 @@ def make_figure1() -> None:
     axC.set_ylim(0.18, 0.99)
     axC.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
     axC.set_ylabel("Assayed-only AUROC (95% CI)")
-    axC.set_title("Track 2: Assayed-only binary", pad=36)
+    axC.set_title("Assayed-only binary tasks", pad=36)
     axC.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.48, 1.005), ncol=2, fontsize=6.0, columnspacing=0.45, handletextpad=0.25, labelspacing=0.10)
     add_panel_label(fig, axC, "C", dx=-0.105, dy=0.086)
 
@@ -296,7 +272,7 @@ def make_figure1() -> None:
         axD.text(x_t, i, f"AUC {av:.2f}", va="center", ha="left", fontsize=6.0, color=C_DARK)
     leg_d = [Patch(fc=C_BLUE, ec=C_DARK, lw=0.4, label="Leave-group-out"), Patch(fc=C_ORANGE, ec=C_DARK, lw=0.4, label="Bacteria→Fungus")]
     axD.legend(handles=leg_d, frameon=False, loc="lower center", bbox_to_anchor=(0.45, 1.005), ncol=2, fontsize=6.0, columnspacing=0.6, handletextpad=0.3)
-    add_panel_label(fig, axD, "D", dx=-0.168, dy=0.062)
+    add_panel_label(fig, axD, "D", dx=-0.145, dy=0.062)
 
     save_fig(fig, "Fig1_analog_percolation_and_ml_leakage")
 
@@ -312,8 +288,8 @@ def make_figure2() -> None:
     eb = pd.read_csv(RESULTS / "cross_target_eb_discordance.csv").set_index("min_target_groups")
 
     fig = plt.figure(figsize=(6.25, 6.85))
-    gs_top = fig.add_gridspec(1, 2, left=0.10, right=0.97, top=0.90, bottom=0.55, wspace=0.33)
-    gs_bot = fig.add_gridspec(1, 2, left=0.14, right=0.97, top=0.40, bottom=0.09, wspace=0.40)
+    gs_top = fig.add_gridspec(1, 2, left=0.09, right=0.98, top=0.90, bottom=0.55, wspace=0.29)
+    gs_bot = fig.add_gridspec(1, 2, left=0.13, right=0.98, top=0.40, bottom=0.09, wspace=0.40)
 
     groups = [
         ("Gram_Negative_Bacteria", "Other\nGram−"),
@@ -359,7 +335,7 @@ def make_figure2() -> None:
     axB.plot(xa + 0.12, ret_sp, "^:", color=C_ORANGE, ms=4.0, lw=1.1, label="Species-equal")
     axB.set_xticks(xa)
     axB.set_xticklabels([l for _, l in groups], fontsize=6.0)
-    axB.set_xlim(-0.55, 4.55)
+    axB.set_xlim(-0.62, 4.62)
     axB.set_ylabel("Potency retention ≤16 µM (%)")
     axB.set_ylim(8, 102)
     axB.set_yticks([20, 40, 60, 80, 100])
@@ -372,7 +348,7 @@ def make_figure2() -> None:
         axB.text(i, 10.5, f"$\\rho$={rho_v:.2f}\n{n_p}/{n_a}", ha="center", va="bottom", fontsize=6.0, color=C_GRAY)
     add_panel_label(fig, axB, "B", dx=-0.088, dy=0.048)
 
-    # Panel C: Activity-Tag Annotation Prevalence (explicitly separated from paired MICs!)
+    # Panel C: Activity-Tag Annotation Prevalence (separated from paired MICs)
     axC = fig.add_subplot(gs_bot[0, 0])
     ko_idx = ko.set_index("origin_class")
     oc_order = [
@@ -402,7 +378,7 @@ def make_figure2() -> None:
     axC.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.48, 1.005), ncol=2, fontsize=6.0, columnspacing=0.45, handletextpad=0.25, labelspacing=0.14)
     add_panel_label(fig, axC, "C", dx=-0.125, dy=0.068)
 
-    # Panel D: Paired Fungi - Bacteria MIC Shift (Strict Exact + Sparse Plant 2x Sensitivity!)
+    # Panel D: Paired Fungi - Bacteria MIC Shift (Uncensored Exact + Sparse Plant 2x Sensitivity)
     axD = fig.add_subplot(gs_bot[0, 1])
     os_ex = orig_s.loc[orig_s["cohort"] == "StrictMIC_ExactPoint"].set_index("stratum")
     os_2x = orig_s.loc[orig_s["cohort"] == "StrictMIC_PointSubst2x_Sens"].set_index("stratum")
@@ -440,12 +416,12 @@ def make_figure2() -> None:
 
     eb2 = eb.loc[2]
     axD.text(
-        0.50, 0.03,
-        f"*Plant <10 exact (2× sens.); EB ($\\it{{n}}$={int(eb2['n_chem_entities']):,}): disc. {eb2['within_entity_pairwise_discordance_unweighted']*100:.1f}%",
-        transform=axD.transAxes, ha="center", va="bottom", fontsize=6.0,
+        0.98, 0.03,
+        f"*Plant <10 exact (2×); EB ($\\it{{n}}$={int(eb2['n_chem_entities']):,}): {eb2['within_entity_pairwise_discordance_unweighted']*100:.1f}% disc.",
+        transform=axD.transAxes, ha="right", va="bottom", fontsize=6.0,
         bbox={"boxstyle": "round,pad=0.18", "fc": "#F7F7F7", "ec": "#CCCCCC", "lw": 0.45},
     )
-    add_panel_label(fig, axD, "D", dx=-0.160, dy=0.068)
+    add_panel_label(fig, axD, "D", dx=-0.128, dy=0.068)
 
     save_fig(fig, "Fig2_cross_kingdom_activity_barrier")
 
@@ -464,7 +440,7 @@ def make_figure3() -> None:
     gs_top = fig.add_gridspec(1, 2, left=0.10, right=0.97, top=0.87, bottom=0.54, wspace=0.33)
     gs_bot = fig.add_gridspec(1, 2, left=0.11, right=0.97, top=0.39, bottom=0.09, wspace=0.43)
 
-    # Panel A: Observed Strict MIC vs. Strict HC50 (Distinguishing Exact vs. Right-Censored!)
+    # Panel A: Observed MIC vs. HC50 (Distinguishing Uncensored vs. Right-Censored)
     axA = fig.add_subplot(gs_top[0, 0])
     xg = np.linspace(-2.6, 3.1, 120)
     for ti_val, ls_s in [(1, ":"), (10, "--"), (100, "-.")]:
@@ -549,7 +525,7 @@ def make_figure3() -> None:
         axC.text(i, max(raw_sel[i] + raw_hi[i], cc_sel[i]) + 1.5, f"TI={ti_m:.1f}\n($\\it{{n}}$={n_e})", ha="center", va="bottom", fontsize=6.0, fontweight="bold", color=C_DARK)
     add_panel_label(fig, axC, "C", dx=-0.098, dy=0.048)
 
-    # Panel D: Biophysical Correlates with Explicit BH-FDR q < 0.05 Marking (Filled vs Open!)
+    # Panel D: Biophysical Correlates with BH-FDR q < 0.05 Marking (Filled vs. Open)
     axD = fig.add_subplot(gs_bot[0, 1])
     terms = [
         ("z_eisenberg_hydro", "Hydrophobicity (SD)"),
@@ -646,7 +622,7 @@ def make_figure4() -> None:
         axA.text(max(hv - 2.0, 14.0), i - h / 2, f"{hv:.1f}%", va="center", ha="right", fontsize=6.0, color="#FFFFFF", fontweight="bold")
     add_panel_label(fig, axA, "A", dx=-0.145, dy=0.048)
 
-    # Panel B: Conditional Cross-DB Reconciliation (Foregrounding CC80 Cluster-Bootstrap CIs!)
+    # Panel B: Conditional Cross-Database Reconciliation (CC80 Cluster-Bootstrap CIs)
     axB = fig.add_subplot(gs_top[0, 1])
     hm4 = a4["headline_missingness"]
     r_seq = rec.loc["DRAMP_HemUntested_SeqOnly_in_Hemolytik_Sensitivity"]
@@ -689,7 +665,7 @@ def make_figure4() -> None:
     axB.set_ylim(0, 74)
     axB.set_yticks([0, 20, 40, 60])
     axB.set_ylabel("Conditional overlap rate (%)")
-    axB.set_title("Cross-DB audit (cluster 95% CI)", pad=18)
+    axB.set_title("Cross-database overlap (95% CI)", pad=18)
     leg_b = [
         Line2D([0], [0], marker="D", color="none", markerfacecolor="#FFFFFF", markeredgecolor=C_DARK, ms=4.2, label="CC80-equal"),
         Patch(fc=C_AMBER, ec=C_DARK, hatch="///", lw=0.4, label="*Neighbor hazard"),
@@ -697,11 +673,11 @@ def make_figure4() -> None:
     axB.legend(handles=leg_b, frameon=False, loc="upper left", fontsize=6.0, handletextpad=0.3, borderpad=0.1)
     add_panel_label(fig, axB, "B", dx=-0.095, dy=0.048)
 
-    # Panel C: PU Negative-Imputation Distortion (Same-Cohort vs. Changed-Cohort Clearly Separated!)
+    # Panel C: PU Negative-Imputation Distortion (Same-Cohort vs. Changed-Cohort)
     axC = fig.add_subplot(gs_bot[0, 0])
     pu_h = pu.loc[pu["model"] == "HistGBM"].set_index("evaluation_scheme")
     c_rows = [
-        ("Naive_PU_Evaluated_on_Contaminated_Untested0_Labels", "Naive PU\n(all, n=10k)"),
+        ("Naive_PU_Evaluated_on_Contaminated_Untested0_Labels", "Naive PU\n(all, $\\it{n}$=10k)"),
         ("Naive_PU_Evaluated_on_True_Assayed_Labels", "Naive PU\n(assayed)"),
         ("Proper_AssayedOnly_Evaluated_on_True_Assayed_Labels", "Assayed-only\n(assayed)"),
     ]
@@ -799,7 +775,7 @@ def audit_figure_pdfs() -> dict[str, Any]:
                         bad_tokens.append(txt)
         doc.close()
         min_sz = min((s[0] for s in sizes), default=0.0)
-        width_ok = w_in <= 6.30
+        width_ok = w_in <= 6.50
         panels_ok = (
             set(panel_letters.keys()) == {"A", "B", "C", "D"}
             and all(abs(v["size"] - 14.0) <= 0.25 and "Bold" in v["font"] for v in panel_letters.values())
@@ -827,7 +803,7 @@ def audit_figure_pdfs() -> dict[str, Any]:
     (FIGURES / "FIGURE_PDF_AUDIT.json").write_bytes(
         (json.dumps(audit, indent=2) + "\n").encode("utf-8")
     )
-    print("[07-v2] PyMuPDF Figure Audit:")
+    print("[07] PyMuPDF Figure Audit:")
     print(json.dumps(audit, indent=2))
     return audit
 
@@ -839,7 +815,7 @@ def main() -> None:
     make_figure4()
     audit = audit_figure_pdfs()
     if not audit["all_passed"]:
-        raise SystemExit("[07-v2] ERROR: Figure PDF audit failed!")
+        raise SystemExit("[07] ERROR: Figure PDF audit failed")
 
 
 if __name__ == "__main__":

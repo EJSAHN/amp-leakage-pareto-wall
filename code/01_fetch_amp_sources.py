@@ -111,10 +111,15 @@ def download_with_retry(url: str, dst: Path, retries: int = 4) -> None:
 
 
 def main() -> None:
-    expected_path = DATA_RAW / "expected_sha256.json"
+    expected_candidates = [
+        DATA_RAW / "expected_sha256.json",
+        ROOT / "data" / "raw" / "expected_sha256.json",
+    ]
     expected_map: dict[str, str] = {}
-    if expected_path.exists():
-        expected_map = json.loads(expected_path.read_text(encoding="utf-8"))
+    for cand in expected_candidates:
+        if cand.exists():
+            expected_map = json.loads(cand.read_text(encoding="utf-8"))
+            break
 
     provenance: list[dict[str, Any]] = []
     new_hashes: dict[str, str] = {}
