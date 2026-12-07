@@ -3,9 +3,31 @@
   "dramp5": {
     "dramp5_general_raw_rows": 12784,
     "dramp5_blank_id_reconciled": 1,
+    "primary_source_corrections_applied": {
+      "ledger_path": "protocol/primary_source_corrections.json",
+      "ledger_sha256": "6c56cc58407089f2f7f61cf4747e8e2ecc21f691bc57db3a3ee6d82db1c2520d",
+      "n_sequence_and_mod_overrides": 7,
+      "n_hemolysis_overrides": 4,
+      "n_target_assay_overrides": 21,
+      "hemolysis_override_ids": [
+        "DRAMP01890",
+        "DRAMP01891",
+        "DRAMP01892",
+        "DRAMP01893"
+      ],
+      "sequence_mod_override_ids": [
+        "DRAMP04064",
+        "DRAMP04065",
+        "DRAMP04066",
+        "DRAMP04067",
+        "DRAMP04068",
+        "DRAMP04069",
+        "DRAMP04070"
+      ]
+    },
     "dramp5_canonical_20aa_rows": 10845,
-    "dramp5_unique_canonical_sequences": 10145,
-    "dramp5_unique_chem_entities": 10373,
+    "dramp5_unique_canonical_sequences": 10144,
+    "dramp5_unique_chem_entities": 10372,
     "dramp5_sequences_with_multiple_chem_states": 208,
     "dramp5_activity_typos_fixed": {
       "Antimrobial": 401,
@@ -20,22 +42,24 @@
     "dramp5_hemolysis_states": {
       "Untested_or_Unrecorded": 10029,
       "Tested_Monotonic_Pct": 1033,
-      "Tested_Strict_HC50": 842,
+      "Tested_Strict_HC50": 840,
       "Tested_Qualitative_NoDose": 426,
       "Tested_MHC_HC10_Secondary": 318,
-      "Tested_NoHem_Dose_Bound": 136
+      "Tested_NoHem_Dose_Bound": 136,
+      "Quarantined_Primary_Audit_Unresolved": 2
     },
     "dramp5_hemolysis_binary_hc50_50uM_counts": {
-      "toxic_1": 321,
-      "non_toxic_0": 1516,
-      "indeterminate_or_untested": 10947,
+      "toxic_1": 323,
+      "non_toxic_0": 1512,
+      "indeterminate_or_untested": 10949,
       "endpoint_conflicts": 12
     },
     "dramp5_hemolysis_binary_sources": {
-      "Strict_HC50": 819,
+      "Strict_HC50": 815,
       "Monotonic_Pct_Bound": 764,
       "MHC_HC10_gt50uM_Monotonic": 176,
-      "NoHem_Dose_Bound_ge50uM": 78
+      "NoHem_Dose_Bound_ge50uM": 78,
+      "Primary_Audit_Strict_HC50_Bound": 2
     },
     "dramp5_cytotoxicity_states": {
       "Untested_or_Unrecorded": 10694,
@@ -52,10 +76,10 @@
       "Arthropod_Insect": 727,
       "Microbial": 594
     },
-    "dramp5_parsed_target_assays_all_metrics": 14827,
-    "dramp5_parsed_target_assays_strict_mic": 13494,
+    "dramp5_parsed_target_assays_all_metrics": 14875,
+    "dramp5_parsed_target_assays_strict_mic": 13540,
     "dramp5_parsed_assays_by_group": {
-      "Gram_Negative_Bacteria": 6773,
+      "Gram_Negative_Bacteria": 6821,
       "Gram_Positive_Bacteria": 5848,
       "Fungi_Yeast": 1401,
       "Fungi_Filamentous_Plant": 559,
@@ -64,14 +88,14 @@
       "Oomycete_Plant_Pathogen": 23
     },
     "dramp5_parsed_assays_by_kingdom": {
-      "Bacteria": 12621,
+      "Bacteria": 12669,
       "Fungi": 2183,
       "Oomycete": 23
     },
     "dramp5_parsed_assays_censoring": {
-      "exact_point": 12498,
+      "exact_point": 12529,
       "right_censored": 1337,
-      "left_censored": 144,
+      "left_censored": 161,
       "range": 849,
       "approx": 0
     },
@@ -95,10 +119,12 @@
     "grampa_non_microbial_cancer_cell_rows_excluded": 894,
     "grampa_oomycete_rows_separated": 14,
     "grampa_unmapped_target_rows_excluded": 4473,
+    "grampa_canonical_or_range_rows_excluded": 642,
+    "grampa_unknown_mod_source_rows": 3931,
     "grampa_curated_rows": 45322,
     "grampa_curated_rows_excl_dramp": 41181,
     "grampa_unique_sequences": 6508,
-    "grampa_unique_chem_entities": 7674,
+    "grampa_unique_chem_entities": 8552,
     "grampa_by_database": {
       "DBAASP": 33185,
       "DRAMP": 4141,
@@ -134,7 +160,7 @@
       "indeterminate_or_dosefree": 1360
     }
   },
-  "unified_unique_canonical_sequences": 14176,
+  "unified_unique_canonical_sequences": 14175,
   "curation_parser_audit": {
     "hem_untested_naive_count": 10047,
     "hem_untested_structured_count": 10029,

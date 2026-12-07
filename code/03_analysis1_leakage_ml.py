@@ -2,7 +2,7 @@
 
 Evaluates HistGBM, random forest, and L2 linear models across GRAMPA and
 DRAMP 5.0 quantitative MIC regression (Track 1), fixed-test-cohort
-homolog-removal ablation (n = 28,020 fixed test pairs), experimentally assayed
+homolog-removal ablation (n = 28,038 fixed test pairs), experimentally assayed
 binary hemolysis, antibacterial, and antifungal tasks (Track 2A/2B), secondary
 activity-tag benchmarks (Track 2C), CC80-blocked LOSO and cross-kingdom
 transfer, and retrospective assay-dated <=2018 -> 2019-2026 splits.
@@ -20,6 +20,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy.stats import spearmanr
 from sklearn.ensemble import (
     HistGradientBoostingClassifier,
     HistGradientBoostingRegressor,
@@ -439,6 +440,102 @@ def run_cv_benchmark(
     return results, leak_rows, oof_df
 
 
+def summarize_multiseed_r2_vs_ensemble(
+    y_t: np.ndarray,
+    pred_list: list[np.ndarray],
+    baseline_p: np.ndarray,
+    cl: np.ndarray,
+    n_boot: int = 1000,
+    seed: int = SEED,
+) -> dict[str, Any]:
+    """Separately score each single-model seed, their metric average, and the prediction-averaged ensemble.
+
+    Explicitly separates mean(R^2_s) across single-model runs from R^2(mean(pred_s))
+    of the variance-reduced ensemble, with paired CC80 test-cluster bootstrap 95% CIs
+    conditional on the fitted models.
+    """
+    y_arr = np.asarray(y_t, dtype=float)
+    b_arr = np.asarray(baseline_p, dtype=float)
+    p_mat = np.vstack([np.asarray(p, dtype=float) for p in pred_list])
+    n_seeds = p_mat.shape[0]
+    sst0 = float(np.sum((y_arr - np.mean(y_arr)) ** 2))
+
+    per_seed_r2: list[float] = []
+    per_seed_rmse: list[float] = []
+    per_seed_rho: list[float] = []
+    per_seed_ci: list[float] = []
+    per_seed_cs: list[float] = []
+    for s in range(n_seeds):
+        ps = p_mat[s]
+        sse_s = float(np.sum((y_arr - ps) ** 2))
+        per_seed_r2.append(1.0 - sse_s / sst0)
+        per_seed_rmse.append(float(np.sqrt(np.mean((y_arr - ps) ** 2))))
+        per_seed_rho.append(float(spearmanr(y_arr, ps).statistic))
+        ci_i, ci_s = _reg_calibration(y_arr, ps)
+        per_seed_ci.append(ci_i)
+        per_seed_cs.append(ci_s)
+
+    r2_base = 1.0 - float(np.sum((y_arr - b_arr) ** 2)) / sst0
+    mean_single_r2 = float(np.mean(per_seed_r2))
+    mean_diff_vs_base = mean_single_r2 - r2_base
+
+    p_ens = np.mean(p_mat, axis=0)
+    r2_ens = 1.0 - float(np.sum((y_arr - p_ens) ** 2)) / sst0
+    ens_diff_vs_base = r2_ens - r2_base
+
+    # Paired CC80 test-cluster bootstrap conditional on the fitted models
+    cl_codes, _ = pd.factorize(cl, sort=True)
+    n_cl = int(cl_codes.max()) + 1
+    cl_n = np.bincount(cl_codes, minlength=n_cl).astype(float)
+    cl_y = np.bincount(cl_codes, weights=y_arr, minlength=n_cl)
+    cl_y2 = np.bincount(cl_codes, weights=y_arr * y_arr, minlength=n_cl)
+    cl_sb = np.bincount(cl_codes, weights=(y_arr - b_arr) ** 2, minlength=n_cl)
+    cl_se = np.bincount(cl_codes, weights=(y_arr - p_ens) ** 2, minlength=n_cl)
+    cl_ss = np.vstack([
+        np.bincount(cl_codes, weights=(y_arr - p_mat[s]) ** 2, minlength=n_cl)
+        for s in range(n_seeds)
+    ])
+
+    rng_b = np.random.default_rng(seed)
+    boot_mean_r2 = np.empty(n_boot, dtype=float)
+    boot_mean_diff = np.empty(n_boot, dtype=float)
+    boot_ens_diff = np.empty(n_boot, dtype=float)
+    for b in range(n_boot):
+        m = np.bincount(rng_b.integers(0, n_cl, size=n_cl), minlength=n_cl).astype(float)
+        nt = float(np.dot(m, cl_n))
+        sy = float(np.dot(m, cl_y))
+        sst = float(np.dot(m, cl_y2)) - sy * sy / nt
+        r2_b = 1.0 - float(np.dot(m, cl_sb)) / sst
+        r2_e = 1.0 - float(np.dot(m, cl_se)) / sst
+        r2_s_mean = float(np.mean(1.0 - (cl_ss @ m) / sst))
+        boot_mean_r2[b] = r2_s_mean
+        boot_mean_diff[b] = r2_s_mean - r2_b
+        boot_ens_diff[b] = r2_e - r2_b
+
+    return {
+        "n_seeds": n_seeds,
+        "per_seed_r2": [round(v, 6) for v in per_seed_r2],
+        "mean_single_model_r2": round(mean_single_r2, 6),
+        "min_single_model_r2": round(float(np.min(per_seed_r2)), 6),
+        "max_single_model_r2": round(float(np.max(per_seed_r2)), 6),
+        "mean_single_model_r2_ci_low": round(float(np.percentile(boot_mean_r2, 2.5)), 6),
+        "mean_single_model_r2_ci_high": round(float(np.percentile(boot_mean_r2, 97.5)), 6),
+        "mean_single_model_rmse": round(float(np.mean(per_seed_rmse)), 6),
+        "mean_single_model_spearman": round(float(np.mean(per_seed_rho)), 6),
+        "mean_single_model_calib_intercept": round(float(np.mean(per_seed_ci)), 4),
+        "mean_single_model_calib_slope": round(float(np.mean(per_seed_cs)), 4),
+        "delta_mean_single_minus_baseline": round(mean_diff_vs_base, 6),
+        "delta_mean_single_ci_low": round(float(np.percentile(boot_mean_diff, 2.5)), 6),
+        "delta_mean_single_ci_high": round(float(np.percentile(boot_mean_diff, 97.5)), 6),
+        "pred_ensemble": p_ens,
+        "ensemble_r2": round(r2_ens, 6),
+        "ensemble_gain_over_single_mean": round(r2_ens - mean_single_r2, 6),
+        "delta_ensemble_minus_baseline": round(ens_diff_vs_base, 6),
+        "delta_ensemble_ci_low": round(float(np.percentile(boot_ens_diff, 2.5)), 6),
+        "delta_ensemble_ci_high": round(float(np.percentile(boot_ens_diff, 97.5)), 6),
+    }
+
+
 def run_matched_cohort_intervention(
     df: pd.DataFrame,
     base_cols: list[str],
@@ -471,7 +568,8 @@ def run_matched_cohort_intervention(
     pred_full = np.full(len(df), np.nan)
     pred_hom_pruned = np.full(len(df), np.nan)
     pred_rand_matched = np.full(len(df), np.nan)
-    tr_sizes_full, tr_sizes_pruned = [], []
+    pred_seq_matched_seeds = [np.full(len(df), np.nan) for _ in range(5)]
+    tr_sizes_full, tr_sizes_pruned, tr_sizes_seq_ctrl = [], [], []
 
     rng = np.random.default_rng(SEED + 99)
     for fi, (tr_idx, te_idx) in enumerate(folds):
@@ -490,7 +588,7 @@ def run_matched_cohort_intervention(
         mid_chk, hed_chk = graph.test_train_leakage_stats(seq_idxs[te_idx], set(seq_idxs[tr_pruned].tolist()))
         assert int(np.sum(mid_chk >= 0.50)) == 0 and int(np.sum(hed_chk == 1)) == 0
 
-        # Random size-matched control: sample unique training sequences to match n_keep rows
+        # Row-level random size-matched control retaining homologs
         tr_rand = rng.choice(tr_idx, size=n_keep, replace=False)
 
         for tr_sub, out_arr in [
@@ -507,7 +605,38 @@ def run_matched_cohort_intervention(
             reg.fit(Xtr, y_all[tr_sub])
             out_arr[te_idx] = reg.predict(Xte)
 
-    # Also compute paired CC80-cluster bootstrap CI for differences on the EXACT same test set
+        # Sequence-level random size-matched control (5 seeds): sample whole unique training sequences until ~n_keep rows
+        uniq_tr_seqs = np.unique(tr_seq_idxs)
+        seq_to_pos: dict[int, list[int]] = {}
+        for idx_i, si_i in zip(tr_idx.tolist(), tr_seq_idxs.tolist()):
+            seq_to_pos.setdefault(si_i, []).append(idx_i)
+        fold_seq_sizes = []
+        for s_rep in range(5):
+            rng_s = np.random.default_rng(SEED + 300 + s_rep * 17 + fi)
+            perm_seqs = rng_s.permutation(uniq_tr_seqs)
+            chosen_rows: list[int] = []
+            for si_p in perm_seqs.tolist():
+                chosen_rows.extend(seq_to_pos[si_p])
+                if len(chosen_rows) >= n_keep:
+                    break
+            tr_seq_sub = np.array(chosen_rows, dtype=int)
+            fold_seq_sizes.append(len(tr_seq_sub))
+            di_tr, di_te, _ = build_dipeptide_matrix(
+                [seqs_all[i] for i in tr_seq_sub], [seqs_all[i] for i in te_idx], top_k=40
+            )
+            Xtr = np.hstack([X_base[tr_seq_sub], di_tr])
+            Xte = np.hstack([X_base[te_idx], di_te])
+            reg_s = make_regressors(SEED + fi)["HistGBM"]
+            reg_s.fit(Xtr, y_all[tr_seq_sub])
+            pred_seq_matched_seeds[s_rep][te_idx] = reg_s.predict(Xte)
+        tr_sizes_seq_ctrl.append(float(np.mean(fold_seq_sizes)))
+
+    ms_seq = summarize_multiseed_r2_vs_ensemble(
+        y_all, pred_seq_matched_seeds, pred_hom_pruned, cc80_arr, n_boot=1000, seed=SEED
+    )
+    pred_seq_matched_ens = ms_seq["pred_ensemble"]
+
+    # Also compute paired CC80-cluster bootstrap CI for single-model differences on the EXACT same test set
     def _pair_diff_r2_ci(y_t: np.ndarray, p_a: np.ndarray, p_b: np.ndarray, cl: np.ndarray) -> tuple[float, float, float]:
         cl_codes, _ = pd.factorize(cl, sort=True)
         n_cl = int(cl_codes.max()) + 1
@@ -530,36 +659,136 @@ def run_matched_cohort_intervention(
             diffs[b] = r2a - r2b
         return (round(pt, 6), round(float(np.percentile(diffs, 2.5)), 6), round(float(np.percentile(diffs, 97.5)), 6))
 
+    d_full_vs_hom = _pair_diff_r2_ci(y_all, pred_full, pred_hom_pruned, cc80_arr)
     d_hom_vs_rand = _pair_diff_r2_ci(y_all, pred_rand_matched, pred_hom_pruned, cc80_arr)
     d_full_vs_rand = _pair_diff_r2_ci(y_all, pred_full, pred_rand_matched, cc80_arr)
 
     out_rows = []
-    for arm, preds, mean_tr in [
-        ("1_Full_CC80_Train_With_50pct_Homologs", pred_full, float(np.mean(tr_sizes_full))),
-        ("2_SizeMatched_RandomPruned_Control_With_Homologs", pred_rand_matched, float(np.mean(tr_sizes_pruned))),
-        ("3_HomologPruned_Zero_ge50pct_or_ED3_In_Train", pred_hom_pruned, float(np.mean(tr_sizes_pruned))),
+    # 1. Full CC80 & 2. Row-level size-matched control
+    for arm, agg_type, preds, mean_tr, c_lab, c_d, is_row_ctrl in [
+        ("1_Full_CC80_Train_With_50pct_Homologs", "single_model", pred_full, float(np.mean(tr_sizes_full)), "FullCC80_minus_HomPruned", d_full_vs_hom, False),
+        ("2_SizeMatched_RandomPruned_Control_With_Homologs", "single_model_row_subsample", pred_rand_matched, float(np.mean(tr_sizes_pruned)), "RowSizeMatchedControl_minus_HomPruned", d_hom_vs_rand, True),
     ]:
         rm = cluster_bootstrap_regression_ci(y_all, preds, cc80_arr, n_boot=1000, seed=SEED)
         ci_i, ci_s = _reg_calibration(y_all, preds)
         out_rows.append({
             "task": task_label,
             "intervention_arm": arm,
+            "aggregation_type": agg_type,
             "n_test_fixed": int(len(df)),
             "mean_n_train_per_fold": round(mean_tr, 1),
             "r2": round(rm["r2"], 6),
             "r2_ci_low": round(rm["r2_ci_low"], 6),
             "r2_ci_high": round(rm["r2_ci_high"], 6),
+            "per_seed_r2_min": None,
+            "per_seed_r2_max": None,
+            "per_seed_r2_values": "",
             "rmse": round(rm["rmse"], 6),
             "spearman": round(rm["spearman"], 6),
             "calib_intercept": ci_i,
             "calib_slope": ci_s,
-            "delta_r2_sizeMatched_minus_homPruned": d_hom_vs_rand[0],
-            "delta_r2_hom_ci_low": d_hom_vs_rand[1],
-            "delta_r2_hom_ci_high": d_hom_vs_rand[2],
-            "delta_r2_full_minus_sizeMatched": d_full_vs_rand[0],
-            "delta_r2_size_ci_low": d_full_vs_rand[1],
-            "delta_r2_size_ci_high": d_full_vs_rand[2],
+            "delta_contrast_label": c_lab,
+            "delta_r2_arm_minus_homPruned": c_d[0],
+            "delta_r2_arm_ci_low": c_d[1],
+            "delta_r2_arm_ci_high": c_d[2],
+            "delta_r2_sizeMatched_minus_homPruned": d_hom_vs_rand[0] if is_row_ctrl else None,
+            "delta_r2_hom_ci_low": d_hom_vs_rand[1] if is_row_ctrl else None,
+            "delta_r2_hom_ci_high": d_hom_vs_rand[2] if is_row_ctrl else None,
+            "delta_r2_full_minus_sizeMatched": d_full_vs_rand[0] if is_row_ctrl else None,
+            "delta_r2_size_ci_low": d_full_vs_rand[1] if is_row_ctrl else None,
+            "delta_r2_size_ci_high": d_full_vs_rand[2] if is_row_ctrl else None,
         })
+
+    # 2b. Sequence-level size-matched control: MEAN OF FIVE SINGLE-MODEL R^2 (not prediction-averaged ensemble)
+    out_rows.append({
+        "task": task_label,
+        "intervention_arm": "2b_SequenceLevel_SizeMatched_Control_5SeedSingleModelMean",
+        "aggregation_type": "mean_of_five_single_model_r2",
+        "n_test_fixed": int(len(df)),
+        "mean_n_train_per_fold": round(float(np.mean(tr_sizes_seq_ctrl)), 1),
+        "r2": ms_seq["mean_single_model_r2"],
+        "r2_ci_low": ms_seq["mean_single_model_r2_ci_low"],
+        "r2_ci_high": ms_seq["mean_single_model_r2_ci_high"],
+        "per_seed_r2_min": ms_seq["min_single_model_r2"],
+        "per_seed_r2_max": ms_seq["max_single_model_r2"],
+        "per_seed_r2_values": ";".join(f"{v:.6f}" for v in ms_seq["per_seed_r2"]),
+        "rmse": ms_seq["mean_single_model_rmse"],
+        "spearman": ms_seq["mean_single_model_spearman"],
+        "calib_intercept": ms_seq["mean_single_model_calib_intercept"],
+        "calib_slope": ms_seq["mean_single_model_calib_slope"],
+        "delta_contrast_label": "Seq5SeedSingleModelMean_minus_HomPruned_ConditionalOnFittedModels",
+        "delta_r2_arm_minus_homPruned": ms_seq["delta_mean_single_minus_baseline"],
+        "delta_r2_arm_ci_low": ms_seq["delta_mean_single_ci_low"],
+        "delta_r2_arm_ci_high": ms_seq["delta_mean_single_ci_high"],
+        "delta_r2_sizeMatched_minus_homPruned": None,
+        "delta_r2_hom_ci_low": None,
+        "delta_r2_hom_ci_high": None,
+        "delta_r2_full_minus_sizeMatched": None,
+        "delta_r2_size_ci_low": None,
+        "delta_r2_size_ci_high": None,
+    })
+
+    # 2c. Sequence-level 5-model prediction-averaged ensemble (reported separately; variance-reduced)
+    rm_ens = cluster_bootstrap_regression_ci(y_all, pred_seq_matched_ens, cc80_arr, n_boot=1000, seed=SEED)
+    ci_ie, ci_se = _reg_calibration(y_all, pred_seq_matched_ens)
+    out_rows.append({
+        "task": task_label,
+        "intervention_arm": "2c_SequenceLevel_SizeMatched_Control_5ModelEnsemble",
+        "aggregation_type": "five_model_prediction_average_ensemble",
+        "n_test_fixed": int(len(df)),
+        "mean_n_train_per_fold": round(float(np.mean(tr_sizes_seq_ctrl)), 1),
+        "r2": round(rm_ens["r2"], 6),
+        "r2_ci_low": round(rm_ens["r2_ci_low"], 6),
+        "r2_ci_high": round(rm_ens["r2_ci_high"], 6),
+        "per_seed_r2_min": ms_seq["min_single_model_r2"],
+        "per_seed_r2_max": ms_seq["max_single_model_r2"],
+        "per_seed_r2_values": ";".join(f"{v:.6f}" for v in ms_seq["per_seed_r2"]),
+        "rmse": round(rm_ens["rmse"], 6),
+        "spearman": round(rm_ens["spearman"], 6),
+        "calib_intercept": ci_ie,
+        "calib_slope": ci_se,
+        "delta_contrast_label": "Seq5ModelEnsemble_minus_HomPruned_VarianceReduced",
+        "delta_r2_arm_minus_homPruned": ms_seq["delta_ensemble_minus_baseline"],
+        "delta_r2_arm_ci_low": ms_seq["delta_ensemble_ci_low"],
+        "delta_r2_arm_ci_high": ms_seq["delta_ensemble_ci_high"],
+        "delta_r2_sizeMatched_minus_homPruned": None,
+        "delta_r2_hom_ci_low": None,
+        "delta_r2_hom_ci_high": None,
+        "delta_r2_full_minus_sizeMatched": None,
+        "delta_r2_size_ci_low": None,
+        "delta_r2_size_ci_high": None,
+    })
+
+    # 3. Homolog-pruned reference arm (0 >=50% / ED<=3 / len>=8 substring neighbors in train)
+    rm_hp = cluster_bootstrap_regression_ci(y_all, pred_hom_pruned, cc80_arr, n_boot=1000, seed=SEED)
+    ci_ih, ci_sh = _reg_calibration(y_all, pred_hom_pruned)
+    out_rows.append({
+        "task": task_label,
+        "intervention_arm": "3_HomologPruned_Zero_ge50pct_or_ED3_In_Train",
+        "aggregation_type": "single_model_homolog_pruned_baseline",
+        "n_test_fixed": int(len(df)),
+        "mean_n_train_per_fold": round(float(np.mean(tr_sizes_pruned)), 1),
+        "r2": round(rm_hp["r2"], 6),
+        "r2_ci_low": round(rm_hp["r2_ci_low"], 6),
+        "r2_ci_high": round(rm_hp["r2_ci_high"], 6),
+        "per_seed_r2_min": None,
+        "per_seed_r2_max": None,
+        "per_seed_r2_values": "",
+        "rmse": round(rm_hp["rmse"], 6),
+        "spearman": round(rm_hp["spearman"], 6),
+        "calib_intercept": ci_ih,
+        "calib_slope": ci_sh,
+        "delta_contrast_label": "Baseline_Reference_RowControlDeltaInLegacyCols",
+        "delta_r2_arm_minus_homPruned": 0.0,
+        "delta_r2_arm_ci_low": 0.0,
+        "delta_r2_arm_ci_high": 0.0,
+        "delta_r2_sizeMatched_minus_homPruned": d_hom_vs_rand[0],
+        "delta_r2_hom_ci_low": d_hom_vs_rand[1],
+        "delta_r2_hom_ci_high": d_hom_vs_rand[2],
+        "delta_r2_full_minus_sizeMatched": d_full_vs_rand[0],
+        "delta_r2_size_ci_low": d_full_vs_rand[1],
+        "delta_r2_size_ci_high": d_full_vs_rand[2],
+    })
     return out_rows
 
 

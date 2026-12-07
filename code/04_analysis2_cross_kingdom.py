@@ -279,6 +279,12 @@ def main() -> None:
     # 1. GRAMPA Cross-Kingdom Transfer Matrix (chem_entity_key primary + GRAMPA excl DRAMP + sequence sensitivity)
     g_m = grampa_df.merge(seq_info, on="sequence", how="inner")
     g_m_nodramp = g_m.loc[g_m["is_from_dramp"] == 0].copy()
+    g_m_nodbaasp = g_m.loc[g_m["database"].fillna("").astype(str).str.upper() != "DBAASP"].copy()
+    g_nodbaasp_ec = compute_paired_transfer(
+        g_m_nodbaasp, "target_species", "Escherichia coli", "target_group", TARGET_GROUP_ORDER,
+        "GRAMPA_ExclDBAASP_ChemEntity", entity_col="chem_entity_key",
+    )
+    g_nodbaasp_ec_map = {r["destination_target"]: r for r in g_nodbaasp_ec}
 
     g_transfer: list[dict[str, Any]] = []
     for cname, gdf, ekey in [
@@ -592,6 +598,7 @@ def main() -> None:
         "elapsed_seconds": round(time.time() - t0, 2),
         "grampa_ecoli_anchors": {tg: _pick("GRAMPA_ChemEntity", "Escherichia coli", tg) for tg in TARGET_GROUP_ORDER},
         "grampa_excl_dramp_ecoli_anchors": {tg: _pick("GRAMPA_ExclDRAMP_ChemEntity", "Escherichia coli", tg) for tg in TARGET_GROUP_ORDER},
+        "grampa_excl_dbaasp_ecoli_anchors": {tg: g_nodbaasp_ec_map.get(tg, {}) for tg in TARGET_GROUP_ORDER},
         "grampa_saureus_anchors": {tg: _pick("GRAMPA_ChemEntity", "Staphylococcus aureus", tg) for tg in TARGET_GROUP_ORDER},
         "dramp5_interval_def_ecoli_anchors": {tg: _pick("DRAMP5_StrictMIC_IntervalDefinite", "Escherichia coli", tg) for tg in TARGET_GROUP_ORDER},
         "dramp5_exact_ecoli_anchors": {tg: _pick("DRAMP5_StrictMIC_ExactPoint", "Escherichia coli", tg) for tg in TARGET_GROUP_ORDER},

@@ -1,14 +1,29 @@
 {
-  "schema_version": "1.0_portable_frozen_cv_folds",
+  "schema_version": "1.1_portable_frozen_cv_folds_with_history",
   "seed": 20261130,
   "n_splits_total": 49,
-  "total_fold_rows": 435853,
-  "frozen_cv_folds_parquet_sha256": "bf53315a1b5d6c4445f32c88bb363b606aa176787dc18ba045947393c6a96669",
+  "total_fold_rows": 436103,
+  "frozen_cv_folds_parquet_sha256": "0a9be6eaa75750f2a7390788283ad34b6caf126bc721d36e7727f3504038bf85",
   "preanalysis_protocol_sha256_lf": "45e5a7cf155b860770ac6675b1ccf05c4c14720e5c9896541cc2cb449c587954",
-  "protocol_amendment_sha256_lf": "d2e9a81c5cbae3baf15fbe5804ee17728d31902213d2ef3e03fcf659ee3353b0",
+  "protocol_amendment_sha256_lf": "71224dd2c8c6d3433ddc6285290cb5064775488eb02a821f3c7f2aa7c044f8d5",
+  "primary_source_corrections_sha256_lf": "6c56cc58407089f2f7f61cf4747e8e2ecc21f691bc57db3a3ee6d82db1c2520d",
+  "revision_history": [
+    {
+      "frozen_cv_folds_parquet_sha256": "c377ffc49aaba7d92d1845543c9bdf912874ebda79a4d755cc6e04b1a1a5ccfa",
+      "total_fold_rows": 436231,
+      "n_splits_total": 49,
+      "note": "Archived prior frozen fold lock prior to curation/primary-source ledger regeneration."
+    },
+    {
+      "frozen_cv_folds_parquet_sha256": "0a9be6eaa75750f2a7390788283ad34b6caf126bc721d36e7727f3504038bf85",
+      "total_fold_rows": 436103,
+      "n_splits_total": 49,
+      "note": "Archived prior frozen fold lock prior to curation/primary-source ledger regeneration."
+    }
+  ],
   "generation_environment": {
     "python": "3.10.19",
-    "platform": "Windows-10-10.0.26200-SP0",
+    "platform": "Windows-10-10.0.26300-SP0",
     "numpy": "2.2.6",
     "pandas": "2.3.3",
     "scipy": "1.15.2",
@@ -30,206 +45,206 @@
       "cross_fold_group_leakage": 0
     },
     "GRAMPA_MIC_log10uM::0a_Pair_Random5CV": {
-      "n_rows": 28020,
+      "n_rows": 28038,
       "group_col": "None_Random",
       "fold_counts": [
-        5604,
-        5604,
-        5604,
-        5604,
-        5604
+        5608,
+        5608,
+        5608,
+        5607,
+        5607
       ],
       "cross_fold_group_leakage": 0
     },
     "GRAMPA_MIC_log10uM::1a_PeptideID_Blocked5CV": {
-      "n_rows": 28020,
+      "n_rows": 28038,
       "group_col": "sequence",
       "fold_counts": [
-        5604,
-        5604,
-        5604,
-        5604,
-        5604
+        5608,
+        5608,
+        5608,
+        5607,
+        5607
       ],
       "cross_fold_group_leakage": 0
     },
     "GRAMPA_MIC_log10uM::1b_ED1_Blocked5CV": {
-      "n_rows": 28020,
+      "n_rows": 28038,
       "group_col": "ed1_cluster",
       "fold_counts": [
-        5604,
-        5604,
-        5604,
-        5604,
-        5604
+        5608,
+        5608,
+        5608,
+        5607,
+        5607
       ],
       "cross_fold_group_leakage": 0
     },
     "GRAMPA_MIC_log10uM::1c_CC80_Blocked5CV": {
-      "n_rows": 28020,
+      "n_rows": 28038,
       "group_col": "cc80_cluster",
       "fold_counts": [
-        5604,
-        5604,
-        5604,
-        5604,
-        5604
+        5608,
+        5608,
+        5608,
+        5607,
+        5607
       ],
       "cross_fold_group_leakage": 0
     },
     "GRAMPA_MIC_log10uM::2a_HC50_Greedy5CV": {
-      "n_rows": 28020,
+      "n_rows": 28038,
       "group_col": "hc50_cluster",
       "fold_counts": [
-        5604,
-        5604,
-        5604,
-        5604,
-        5604
+        5608,
+        5608,
+        5608,
+        5607,
+        5607
       ],
       "cross_fold_group_leakage": 0
     },
     "GRAMPA_MIC_log10uM::2c_HC40_Greedy5CV": {
-      "n_rows": 28020,
+      "n_rows": 28038,
       "group_col": "hc40_cluster",
       "fold_counts": [
-        5604,
-        5604,
-        5604,
-        5604,
-        5604
+        5608,
+        5608,
+        5608,
+        5607,
+        5607
       ],
       "cross_fold_group_leakage": 0
     },
     "DRAMP5_StrictMIC_log10uM::0a_Pair_Random5CV": {
-      "n_rows": 8396,
+      "n_rows": 8424,
       "group_col": "None_Random",
       "fold_counts": [
-        1680,
-        1679,
-        1679,
-        1679,
-        1679
+        1685,
+        1685,
+        1685,
+        1685,
+        1684
       ],
       "cross_fold_group_leakage": 0
     },
     "DRAMP5_StrictMIC_log10uM::1a_PeptideID_Blocked5CV": {
-      "n_rows": 8396,
+      "n_rows": 8424,
       "group_col": "sequence",
       "fold_counts": [
-        1680,
-        1679,
-        1679,
-        1679,
-        1679
+        1685,
+        1685,
+        1685,
+        1685,
+        1684
       ],
       "cross_fold_group_leakage": 0
     },
     "DRAMP5_StrictMIC_log10uM::1b_ED1_Blocked5CV": {
-      "n_rows": 8396,
+      "n_rows": 8424,
       "group_col": "ed1_cluster",
       "fold_counts": [
-        1680,
-        1679,
-        1679,
-        1679,
-        1679
+        1685,
+        1685,
+        1685,
+        1685,
+        1684
       ],
       "cross_fold_group_leakage": 0
     },
     "DRAMP5_StrictMIC_log10uM::1c_CC80_Blocked5CV": {
-      "n_rows": 8396,
+      "n_rows": 8424,
       "group_col": "cc80_cluster",
       "fold_counts": [
-        1680,
-        1679,
-        1679,
-        1679,
-        1679
+        1685,
+        1685,
+        1685,
+        1685,
+        1684
       ],
       "cross_fold_group_leakage": 0
     },
     "DRAMP5_StrictMIC_log10uM::2a_HC50_Greedy5CV": {
-      "n_rows": 8396,
+      "n_rows": 8424,
       "group_col": "hc50_cluster",
       "fold_counts": [
-        1680,
-        1679,
-        1679,
-        1679,
-        1679
+        1685,
+        1685,
+        1685,
+        1685,
+        1684
       ],
       "cross_fold_group_leakage": 0
     },
     "DRAMP5_StrictMIC_log10uM::2c_HC40_Greedy5CV": {
-      "n_rows": 8396,
+      "n_rows": 8424,
       "group_col": "hc40_cluster",
       "fold_counts": [
-        1680,
-        1679,
-        1679,
-        1679,
-        1679
+        1685,
+        1685,
+        1685,
+        1685,
+        1684
       ],
       "cross_fold_group_leakage": 0
     },
     "AssayedOnly_Hemolysis_StrictHC50_le50uM::0_UniquePep_Random5CV": {
-      "n_rows": 1432,
+      "n_rows": 1429,
       "group_col": "None_Random",
       "fold_counts": [
-        287,
-        287,
         286,
         286,
-        286
+        286,
+        286,
+        285
       ],
       "cross_fold_group_leakage": 0
     },
     "AssayedOnly_Hemolysis_StrictHC50_le50uM::1a_ED1_Blocked5CV": {
-      "n_rows": 1432,
+      "n_rows": 1429,
       "group_col": "ed1_cluster",
       "fold_counts": [
-        287,
-        287,
         286,
         286,
-        286
+        286,
+        286,
+        285
       ],
       "cross_fold_group_leakage": 0
     },
     "AssayedOnly_Hemolysis_StrictHC50_le50uM::1b_CC80_Blocked5CV": {
-      "n_rows": 1432,
+      "n_rows": 1429,
       "group_col": "cc80_cluster",
       "fold_counts": [
-        287,
-        287,
         286,
         286,
-        286
+        286,
+        286,
+        285
       ],
       "cross_fold_group_leakage": 0
     },
     "AssayedOnly_Hemolysis_StrictHC50_le50uM::2a_HC50_Greedy5CV": {
-      "n_rows": 1432,
+      "n_rows": 1429,
       "group_col": "hc50_cluster",
       "fold_counts": [
-        287,
-        287,
         286,
         286,
-        286
+        286,
+        286,
+        285
       ],
       "cross_fold_group_leakage": 0
     },
     "AssayedOnly_Hemolysis_StrictHC50_le50uM::2c_HC40_Greedy5CV": {
-      "n_rows": 1432,
+      "n_rows": 1429,
       "group_col": "hc40_cluster",
       "fold_counts": [
-        287,
-        287,
         286,
         286,
-        286
+        286,
+        286,
+        285
       ],
       "cross_fold_group_leakage": 0
     },
@@ -474,134 +489,134 @@
       "cross_fold_group_leakage": 0
     },
     "AnnotationTag_Antifungal_DRAMP5::0_UniquePep_Random5CV": {
-      "n_rows": 10145,
+      "n_rows": 10144,
       "group_col": "None_Random",
       "fold_counts": [
         2029,
         2029,
         2029,
         2029,
-        2029
+        2028
       ],
       "cross_fold_group_leakage": 0
     },
     "AnnotationTag_Antifungal_DRAMP5::1a_ED1_Blocked5CV": {
-      "n_rows": 10145,
+      "n_rows": 10144,
       "group_col": "ed1_cluster",
       "fold_counts": [
         2029,
         2029,
         2029,
         2029,
-        2029
+        2028
       ],
       "cross_fold_group_leakage": 0
     },
     "AnnotationTag_Antifungal_DRAMP5::1b_CC80_Blocked5CV": {
-      "n_rows": 10145,
+      "n_rows": 10144,
       "group_col": "cc80_cluster",
       "fold_counts": [
         2029,
         2029,
         2029,
         2029,
-        2029
+        2028
       ],
       "cross_fold_group_leakage": 0
     },
     "AnnotationTag_Antifungal_DRAMP5::2a_HC50_Greedy5CV": {
-      "n_rows": 10145,
+      "n_rows": 10144,
       "group_col": "hc50_cluster",
       "fold_counts": [
         2029,
         2029,
         2029,
         2029,
-        2029
+        2028
       ],
       "cross_fold_group_leakage": 0
     },
     "AnnotationTag_Antifungal_DRAMP5::2c_HC40_Greedy5CV": {
-      "n_rows": 10145,
+      "n_rows": 10144,
       "group_col": "hc40_cluster",
       "fold_counts": [
         2029,
         2029,
         2029,
         2029,
-        2029
+        2028
       ],
       "cross_fold_group_leakage": 0
     },
     "AnnotationTag_Antibacterial_DRAMP5::0_UniquePep_Random5CV": {
-      "n_rows": 10145,
+      "n_rows": 10144,
       "group_col": "None_Random",
       "fold_counts": [
         2029,
         2029,
         2029,
         2029,
-        2029
+        2028
       ],
       "cross_fold_group_leakage": 0
     },
     "AnnotationTag_Antibacterial_DRAMP5::1a_ED1_Blocked5CV": {
-      "n_rows": 10145,
+      "n_rows": 10144,
       "group_col": "ed1_cluster",
       "fold_counts": [
         2029,
         2029,
         2029,
         2029,
-        2029
+        2028
       ],
       "cross_fold_group_leakage": 0
     },
     "AnnotationTag_Antibacterial_DRAMP5::1b_CC80_Blocked5CV": {
-      "n_rows": 10145,
+      "n_rows": 10144,
       "group_col": "cc80_cluster",
       "fold_counts": [
         2029,
         2029,
         2029,
         2029,
-        2029
+        2028
       ],
       "cross_fold_group_leakage": 0
     },
     "AnnotationTag_Antibacterial_DRAMP5::2a_HC50_Greedy5CV": {
-      "n_rows": 10145,
+      "n_rows": 10144,
       "group_col": "hc50_cluster",
       "fold_counts": [
         2029,
         2029,
         2029,
         2029,
-        2029
+        2028
       ],
       "cross_fold_group_leakage": 0
     },
     "AnnotationTag_Antibacterial_DRAMP5::2c_HC40_Greedy5CV": {
-      "n_rows": 10145,
+      "n_rows": 10144,
       "group_col": "hc40_cluster",
       "fold_counts": [
         2029,
         2029,
         2029,
         2029,
-        2029
+        2028
       ],
       "cross_fold_group_leakage": 0
     },
     "Analysis4_PU_FullCorpus::FullCorpus_CC80_Blocked5CV": {
-      "n_rows": 10145,
+      "n_rows": 10144,
       "group_col": "cc80_cluster",
       "fold_counts": [
         2029,
         2029,
         2029,
         2029,
-        2029
+        2028
       ],
       "cross_fold_group_leakage": 0
     }

@@ -168,14 +168,14 @@ def make_figure1() -> None:
     y_top = max(0.58, math.ceil(max_ci * 10.0) / 10.0 + 0.05)
 
     axB.axhline(0.0, color=C_GRAY, ls=":", lw=0.8)
-    axB.errorbar(xb[:-1] - 0.12, g_vals[:-1], yerr=[g_lo[:-1], g_hi[:-1]], fmt="o-", color=C_BLUE, ms=3.6, lw=1.15, capsize=1.9, elinewidth=0.75, label="GRAMPA (HistGBM)")
-    axB.errorbar(xb + 0.12, d_vals, yerr=[d_lo, d_hi], fmt="s-", color=C_ORANGE, ms=3.4, lw=1.15, capsize=1.9, elinewidth=0.75, label="DRAMP 5.0 (strict)")
+    axB.errorbar(xb[:-1] - 0.12, g_vals[:-1], yerr=[g_lo[:-1], g_hi[:-1]], fmt="o-", color=C_BLUE, ms=3.6, lw=1.15, capsize=1.9, elinewidth=0.75, label="GRAMPA (arch. act.)")
+    axB.errorbar(xb + 0.12, d_vals, yerr=[d_lo, d_hi], fmt="s-", color=C_ORANGE, ms=3.4, lw=1.15, capsize=1.9, elinewidth=0.75, label="DRAMP 5.0 (strict MIC)")
     axB.set_xticks(xb)
     axB.set_xticklabels([l for _, l in t1_regs] + ["19–26\n<50%"], fontsize=6.0)
-    axB.set_ylabel("MIC regression $\\it{R}^2$ (95% CI)")
+    axB.set_ylabel("Activity / MIC $\\it{R}^2$ (95% CI)")
     axB.set_ylim(y_bot, y_top)
-    axB.set_title("MIC regression decay", pad=27)
-    axB.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=2, fontsize=6.0, columnspacing=0.6, handletextpad=0.3)
+    axB.set_title("Activity & MIC regression decay", pad=27)
+    axB.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=2, fontsize=6.0, columnspacing=0.45, handletextpad=0.25)
 
     hc50_leak = float(g_h.loc["2a_HC50_Greedy5CV", "frac_test_ge50_in_train"]) * 100.0
     axB.annotate(
@@ -184,11 +184,13 @@ def make_figure1() -> None:
         ha="center", fontsize=6.0, color=C_RED, fontweight="bold",
         arrowprops={"arrowstyle": "->", "color": C_RED, "lw": 0.65},
     )
+    n_fix = int(mc_df.loc["2_SizeMatched_RandomPruned_Control_With_Homologs", "n_test_fixed"])
     r_ctrl = float(mc_df.loc["2_SizeMatched_RandomPruned_Control_With_Homologs", "r2"])
+    r_seq = float(mc_df.loc["2b_SequenceLevel_SizeMatched_Control_5SeedSingleModelMean", "r2"])
     r_prun = float(mc_df.loc["3_HomologPruned_Zero_ge50pct_or_ED3_In_Train", "r2"])
     axB.text(
-        0.025, 0.04,
-        f"Fixed test ($\\it{{n}}$=28,020):\nSize-ctrl $\\it{{R}}^2$={r_ctrl:.3f}\nHom-pruned={r_prun:.3f}",
+        0.025, 0.035,
+        f"Fixed test ($\\it{{n}}$={n_fix:,}):\nRow={r_ctrl:.3f}; Seq5={r_seq:.3f}\nHom-pruned={r_prun:.3f}",
         transform=axB.transAxes, ha="left", va="bottom", fontsize=6.0, color=C_DARK,
         bbox={"boxstyle": "round,pad=0.2", "fc": "#F7F7F7", "ec": "#CCCCCC", "lw": 0.45},
     )
@@ -208,9 +210,9 @@ def make_figure1() -> None:
     axC.axhline(0.50, color=C_GRAY, ls="--", lw=0.8)
     for task_k, tlab, col, mk, off in [
         ("AssayedOnly_Hemolysis_StrictHC50_le50uM", "Hemolysis (HC50)", C_RED, "o", -0.18),
-        ("AssayedOnly_Antibacterial_MIC16_GRAMPA", "GRAMPA bact.", C_BLUE, "s", -0.06),
-        ("AssayedOnly_Antifungal_MIC16_GRAMPA", "GRAMPA fungi", C_TEAL, "^", 0.06),
-        ("AssayedOnly_Antifungal_StrictMIC16_DRAMP5", "DRAMP fungi", C_AMBER, "D", 0.18),
+        ("AssayedOnly_Antibacterial_MIC16_GRAMPA", "GRAMPA bact. (arch.)", C_BLUE, "s", -0.06),
+        ("AssayedOnly_Antifungal_MIC16_GRAMPA", "GRAMPA fungi (arch.)", C_TEAL, "^", 0.06),
+        ("AssayedOnly_Antifungal_StrictMIC16_DRAMP5", "DRAMP fungi (MIC)", C_AMBER, "D", 0.18),
     ]:
         sub = t2_h.loc[t2_h["task"] == task_k].set_index("regime")
         ys = [float(sub.loc[r, "auroc"]) if r in sub.index else np.nan for r, _ in t2_regs]
@@ -265,7 +267,7 @@ def make_figure1() -> None:
     axD.set_yticklabels(ylabs, fontsize=6.0)
     axD.invert_yaxis()
     axD.set_xlim(-0.22, 0.34)
-    axD.set_xlabel("Held-out MIC $\\it{R}^2$ (CC80-blocked)")
+    axD.set_xlabel("Held-out activity $\\it{R}^2$ (CC80-blocked)")
     axD.set_title("LOSO & cross-kingdom ML", pad=22)
     for i, (rv, av) in enumerate(zip(r2s, aucs)):
         x_t = max(rv, 0.0) + 0.012
@@ -308,21 +310,21 @@ def make_figure2() -> None:
     g_raw = [float(g_ec.loc[k, "active_delta_log10_raw"]) for k, _ in groups]
     g_cc = [float(g_ec.loc[k, "active_delta_log10_cc80_eq"]) for k, _ in groups]
     d_raw = [float(d_ec.loc[k, "active_delta_log10_raw"]) for k, _ in groups]
-    axA.bar(xa - w, g_raw, width=w, color=C_BLUE, edgecolor=C_DARK, lw=0.4, label="GRAMPA raw")
-    axA.bar(xa, g_cc, width=w, color=C_SKY, edgecolor=C_DARK, lw=0.4, label="GRAMPA CC80-eq")
-    axA.bar(xa + w, d_raw, width=w, color=C_ORANGE, edgecolor=C_DARK, lw=0.4, label="DRAMP 5.0")
+    axA.bar(xa - w, g_raw, width=w, color=C_BLUE, edgecolor=C_DARK, lw=0.4, label="GRAMPA arch.")
+    axA.bar(xa, g_cc, width=w, color=C_SKY, edgecolor=C_DARK, lw=0.4, label="GRAMPA CC80")
+    axA.bar(xa + w, d_raw, width=w, color=C_ORANGE, edgecolor=C_DARK, lw=0.4, label="DRAMP MIC")
     axA.set_xticks(xa)
     axA.set_xticklabels([l for _, l in groups], fontsize=6.0)
-    axA.set_ylabel("$\\Delta\\log_{10}$ MIC vs. $\\it{E. coli}$ (+ = weaker)")
+    axA.set_ylabel("$\\Delta\\log_{10}$ conc. vs. $\\it{E. coli}$ (+ = weaker)")
     axA.set_ylim(0, 1.08)
     axA.set_title("Cross-kingdom potency loss", pad=18)
-    axA.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=3, fontsize=6.0, columnspacing=0.45, handletextpad=0.25)
+    axA.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=3, fontsize=6.0, columnspacing=0.40, handletextpad=0.22)
     f_g = float(g_ec.loc["Fungi_Filamentous_Opportunistic", "active_fold_loss_raw"])
     f_d = float(d_ec.loc["Fungi_Filamentous_Opportunistic", "active_fold_loss_raw"])
     axA.text(4.0, max(g_raw[-1], d_raw[-1]) + 0.04, f"{f_g:.1f}–{f_d:.1f}×\nweaker", ha="center", va="bottom", fontsize=6.0, fontweight="bold", color=C_RED)
     add_panel_label(fig, axA, "A", dx=-0.088, dy=0.048)
 
-    # Panel B: Active-to-Active Retention (<= 16 uM) showing BOTH n_paired and n_ref_active
+    # Panel B: Active-to-Active Retention (<= 16 uM) showing BOTH n_paired and n_ref_active cleanly stacked
     axB = fig.add_subplot(gs_top[0, 1])
     ret_raw = [float(g_ec.loc[k, "retention16_raw"]) * 100.0 for k, _ in groups]
     ret_lo = [float(g_ec.loc[k, "retention16_raw"] - g_ec.loc[k, "retention16_ci_low"]) * 100.0 for k, _ in groups]
@@ -336,16 +338,16 @@ def make_figure2() -> None:
     axB.set_xticks(xa)
     axB.set_xticklabels([l for _, l in groups], fontsize=6.0)
     axB.set_xlim(-0.62, 4.62)
-    axB.set_ylabel("Potency retention ≤16 µM (%)")
-    axB.set_ylim(8, 102)
+    axB.set_ylabel("Archived-activity ≤16 µM (%)")
+    axB.set_ylim(0, 104)
     axB.set_yticks([20, 40, 60, 80, 100])
-    axB.set_title("Retention (excl. anchor species)", pad=18)
+    axB.set_title("GRAMPA retention (excl. anchor)", pad=18)
     axB.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=3, fontsize=6.0, columnspacing=0.45, handletextpad=0.25)
     for i, (gk, _) in enumerate(groups):
         rho_v = float(g_ec.loc[gk, "spearman_rho_raw"])
         n_p = int(g_ec.loc[gk, "n_paired_entities"])
         n_a = int(g_ec.loc[gk, "n_ref_active_entities"])
-        axB.text(i, 10.5, f"$\\rho$={rho_v:.2f}\n{n_p}/{n_a}", ha="center", va="bottom", fontsize=6.0, color=C_GRAY)
+        axB.text(i, 2.2, f"$\\rho$={rho_v:.2f}\n{n_p}\n/{n_a}", ha="center", va="bottom", fontsize=6.0, color=C_GRAY, linespacing=0.95)
     add_panel_label(fig, axB, "B", dx=-0.088, dy=0.048)
 
     # Panel C: Activity-Tag Annotation Prevalence (separated from paired MICs)
@@ -455,31 +457,50 @@ def make_figure3() -> None:
     rc_all = pts.loc[pts["hem_strict_hc50_right_censored"] == 1]
     par_p = pts.loc[pts["is_pareto_frontier_exact_only"] == 1].sort_values("log10_mic")
 
+    from amp_stats_lib import pareto_frontier_mask
+    frecer_seqs = {
+        "CVKVKVKVGSGVKVKVKVC", "CVKVSVKVGSGVKVSVKVC", "CVKVRVKVGSGVKVRVKVC",
+        "CVKVQVKVGSGVKVQVKVC", "CAKAKAKAGSGAKAKAKAC", "CFKFKFKFGSGFKFKFKFC", "CWKWKWKWGSGWKWKWKWC",
+    }
+    ex_no_fr = pts.loc[(pts["is_exact_strict_hc50"] == 1) & (~pts["sequence"].isin(frecer_seqs))].copy()
+    par_no_fr = ex_no_fr.loc[pareto_frontier_mask(ex_no_fr["log10_mic"].to_numpy(), ex_no_fr["log10_hc50"].to_numpy())].sort_values("log10_mic")
+
     axA.scatter(ex_bact_only["log10_mic"], ex_bact_only["log10_hc50"], s=11, c=C_BLUE, alpha=0.45, edgecolors="none", zorder=2, label=f"Bact.-only MIC ({len(ex_bact_only)})")
     axA.scatter(ex_fung_meas["log10_mic"], ex_fung_meas["log10_hc50"], s=13, c=C_ORANGE, alpha=0.65, edgecolors="none", zorder=3, label=f"Fungal MIC ({len(ex_fung_meas)})")
     axA.scatter(rc_all["log10_mic"], rc_all["log10_hc50"], s=14, marker="^", facecolors="none", edgecolors=C_GRAY, lw=0.65, alpha=0.75, zorder=2, label=f"HC50> bound ({len(rc_all)})")
-    axA.step(par_p["log10_mic"], par_p["log10_hc50"], where="post", color=C_RED, lw=1.25, zorder=4, label=f"Exact front ({len(par_p)})")
-    axA.scatter(par_p["log10_mic"], par_p["log10_hc50"], s=20, facecolors=C_RED, edgecolors=C_DARK, lw=0.4, zorder=5)
+    axA.step(par_no_fr["log10_mic"], par_no_fr["log10_hc50"], where="post", color=C_RED, ls="--", lw=1.05, zorder=4, label=f"Front (1; {len(par_no_fr)} excl. V1–7)")
+    axA.scatter(par_no_fr["log10_mic"], par_no_fr["log10_hc50"], s=14, facecolors="#FFFFFF", edgecolors=C_RED, lw=0.8, zorder=4)
+    if len(par_p) > 1:
+        axA.step(par_p["log10_mic"], par_p["log10_hc50"], where="post", color=C_RED, lw=1.25, zorder=5)
+    axA.scatter(par_p["log10_mic"], par_p["log10_hc50"], s=28, marker="D", facecolors=C_RED, edgecolors=C_DARK, lw=0.45, zorder=6)
+    if len(par_p) == 1:
+        px0 = float(par_p["log10_mic"].iloc[0])
+        py0 = float(par_p["log10_hc50"].iloc[0])
+        axA.annotate(
+            "V4 (DRAMP04067)", xy=(px0, py0), xytext=(px0 + 0.35, py0 - 0.12),
+            ha="left", va="center", fontsize=6.0, color=C_RED, fontweight="bold",
+            arrowprops={"arrowstyle": "->", "color": C_RED, "lw": 0.65},
+        )
 
-    axA.set_xlim(-2.65, 3.10)
-    axA.set_ylim(-0.45, 4.10)
+    axA.set_xlim(-2.30, 2.85)
+    axA.set_ylim(-0.45, 3.80)
     axA.set_xlabel("$\\log_{10}$ median exact MIC (µM; all targets)")
     axA.set_ylabel("$\\log_{10}$ strict HC50 (µM; higher = safer)")
-    axA.set_title("Observed strict potency–HC50", pad=27)
+    axA.set_title("Audited DRAMP strict MIC–HC50", pad=27)
     axA.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.48, 1.005), ncol=2, fontsize=6.0, columnspacing=0.35, handletextpad=0.22, labelspacing=0.14)
     add_panel_label(fig, axA, "A", dx=-0.090, dy=0.068)
 
-    # Panel B: Interval-Definite Binary Hemolysis Escalation across Strict MIC Bins
+    # Panel B: Interval-Definite Binary Hemolysis Escalation across Potency Bins
     axB = fig.add_subplot(gs_top[0, 1])
     bin_order = [">64 uM (Weak)", "16-64 uM (Moderate)", "4-16 uM (Potent)", "<=4 uM (Very potent)"]
     bin_lbls = [">64\nµM", "16–64\nµM", "4–16\nµM", "≤4\nµM"]
     xb = np.arange(len(bin_order))
 
     for cname, kind, col, ls_s, mk, lab, off in [
-        ("DRAMP5_StrictIntervalDefinite", "Fungi", C_RED, "-", "o", "DRAMP Fungi", -0.09),
-        ("GRAMPAxHemolytik_ChemEntity", "Fungi", C_ORANGE, "--", "^", "GR×Hem Fungi", -0.03),
-        ("DRAMP5_StrictIntervalDefinite", "Bacteria", C_BLUE, "-", "s", "DRAMP Bact.", 0.03),
-        ("GRAMPAxHemolytik_ChemEntity", "Bacteria", C_SKY, "--", "D", "GR×Hem Bact.", 0.09),
+        ("DRAMP5_StrictIntervalDefinite", "Fungi", C_RED, "-", "o", "DRAMP Fungi (MIC)", -0.09),
+        ("GRAMPAxHemolytik_ChemEntity", "Fungi", C_ORANGE, "--", "^", "GR×Hem Fungi (arch.)", -0.03),
+        ("DRAMP5_StrictIntervalDefinite", "Bacteria", C_BLUE, "-", "s", "DRAMP Bact. (MIC)", 0.03),
+        ("GRAMPAxHemolytik_ChemEntity", "Bacteria", C_SKY, "--", "D", "GR×Hem Bact. (arch.)", 0.09),
     ]:
         sub = bins.loc[(bins["corpus"] == cname) & (bins["kingdom"] == kind)].set_index("mic_bin").reindex(bin_order)
         v = sub["hemolysis_rate_raw"].to_numpy() * 100.0
@@ -490,13 +511,13 @@ def make_figure3() -> None:
     axB.set_xticklabels(bin_lbls, fontsize=6.0)
     axB.set_ylim(-2, 86)
     axB.set_yticks([0, 20, 40, 60, 80])
-    axB.set_xlabel("Interval-definite MIC bin")
+    axB.set_xlabel("MIC / archived-activity bin")
     axB.set_ylabel("Strict HC50 ≤50 µM (%)")
-    axB.set_title("Hemolysis across MIC bins", pad=27)
-    axB.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=2, fontsize=6.0, columnspacing=0.45, handletextpad=0.25, labelspacing=0.14)
+    axB.set_title("Hemolysis across potency bins", pad=27)
+    axB.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.48, 1.005), ncol=2, fontsize=6.0, columnspacing=0.35, handletextpad=0.22, labelspacing=0.14)
     add_panel_label(fig, axB, "B", dx=-0.088, dy=0.068)
 
-    # Panel C: Strict Exact HC50 Potent-and-Selective Fraction (Raw & CC80-eq)
+    # Panel C: Strict Exact HC50 Selectivity Gap (DRAMP TI & GRxHem Selectivity Proxy)
     axC = fig.add_subplot(gs_bot[0, 0])
     c_specs = [
         ("DRAMP5_Bacteria_StrictExactMIC_vs_StrictExactHC50", "DRAMP\nBact.", C_BLUE),
@@ -516,13 +537,14 @@ def make_figure3() -> None:
     axC.set_xticks(xc)
     axC.set_xticklabels([l for _, l, _ in c_specs], fontsize=6.0)
     axC.set_ylim(0, 68)
-    axC.set_ylabel("Strict MIC ≤16 µM & TI ≥10 (%)")
-    axC.set_title("Exact-HC50 selectivity gap", pad=18)
+    axC.set_ylabel("≤16 µM & TI / proxy ≥10 (%)")
+    axC.set_title("Selectivity gap (TI & proxy)", pad=18)
     axC.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.50, 1.005), ncol=2, fontsize=6.0, columnspacing=0.6)
     for i, (k, _, _) in enumerate(c_specs):
         ti_m = float(qsum.loc[k, "median_ti_raw"])
         n_e = int(qsum.loc[k, "n_entities"])
-        axC.text(i, max(raw_sel[i] + raw_hi[i], cc_sel[i]) + 1.5, f"TI={ti_m:.1f}\n($\\it{{n}}$={n_e})", ha="center", va="bottom", fontsize=6.0, fontweight="bold", color=C_DARK)
+        lbl_m = f"TI={ti_m:.1f}" if i < 2 else f"Prx={ti_m:.1f}"
+        axC.text(i, max(raw_sel[i] + raw_hi[i], cc_sel[i]) + 1.5, f"{lbl_m}\n($\\it{{n}}$={n_e})", ha="center", va="bottom", fontsize=6.0, fontweight="bold", color=C_DARK)
     add_panel_label(fig, axC, "C", dx=-0.098, dy=0.048)
 
     # Panel D: Biophysical Correlates with BH-FDR q < 0.05 Marking (Filled vs. Open)
@@ -682,24 +704,26 @@ def make_figure4() -> None:
         ("Proper_AssayedOnly_Evaluated_on_True_Assayed_Labels", "Assayed-only\n(assayed)"),
     ]
     xc = np.arange(len(c_rows))
-    w = 0.25
+    step = 0.285
+    bw = 0.205
     aucs_c = [float(pu_h.loc[k, "auroc"]) * 100.0 for k, _ in c_rows]
     ece_c = [float(pu_h.loc[k, "ece"]) * 100.0 for k, _ in c_rows]
     fsr_c = [float(pu_h.loc[k, "false_safety_rate_p_lt_020_among_toxic"]) * 100.0 for k, _ in c_rows]
 
-    axC.bar(xc - w, aucs_c, width=w, color=C_BLUE, edgecolor=C_DARK, lw=0.4, label="AUROC (×100)")
-    axC.bar(xc, fsr_c, width=w, color=C_RED, edgecolor=C_DARK, lw=0.4, label="False-safe (risk <0.2)")
-    axC.bar(xc + w, ece_c, width=w, color=C_AMBER, edgecolor=C_DARK, lw=0.4, label="ECE (×100)")
+    axC.bar(xc - step, aucs_c, width=bw, color=C_BLUE, edgecolor=C_DARK, lw=0.4, label="AUROC (×100)")
+    axC.bar(xc, fsr_c, width=bw, color=C_RED, edgecolor=C_DARK, lw=0.4, label="False-safe (risk <0.2)")
+    axC.bar(xc + step, ece_c, width=bw, color=C_AMBER, edgecolor=C_DARK, lw=0.4, label="ECE (×100)")
     axC.set_xticks(xc)
     axC.set_xticklabels([l for _, l in c_rows], fontsize=6.0)
-    axC.set_ylim(0, 114)
+    axC.set_xlim(-0.56, 2.56)
+    axC.set_ylim(0, 115)
     axC.set_yticks([0, 20, 40, 60, 80, 100])
     axC.set_ylabel("Percentage / scaled score (%)")
     axC.set_title("PU negative-imputation distortion", pad=27)
     axC.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.48, 1.005), ncol=2, fontsize=6.0, columnspacing=0.45, handletextpad=0.25, labelspacing=0.14)
     for i in range(len(c_rows)):
-        axC.text(i - w, aucs_c[i] + 1.4, f"{aucs_c[i]/100:.2f}", ha="center", va="bottom", fontsize=6.0, color=C_BLUE, fontweight="bold")
-        axC.text(i, fsr_c[i] + 1.4, f"{fsr_c[i]:.0f}%", ha="center", va="bottom", fontsize=6.0, color=C_RED, fontweight="bold")
+        axC.text(i - step - 0.02, aucs_c[i] + 1.6, f"{aucs_c[i]/100:.2f}", ha="center", va="bottom", fontsize=6.0, color=C_BLUE, fontweight="bold")
+        axC.text(i, fsr_c[i] + 1.6, f"{fsr_c[i]:.0f}%", ha="center", va="bottom", fontsize=6.0, color=C_RED, fontweight="bold")
     # Bracket clearly noting same-cohort ECE ratio (bars 1 vs 2)
     axC.plot([1.0, 2.0], [104, 104], color=C_DARK, lw=0.8)
     axC.plot([1.0, 1.0], [101, 104], color=C_DARK, lw=0.8)

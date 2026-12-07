@@ -2,61 +2,61 @@
   "schema_version": "2.0_symmetric_nw",
   "nw_identity_symmetry_verified": true,
   "hc_method_note": "Custom longest-first representative heuristic on symmetric global max-length identity graph (distinct from official CD-HIT shorter-length denominator)",
-  "n_total_unique_sequences": 14176,
-  "total_pairs_exact_audited": 100472400,
-  "exact_ed3_nw40_edges": 1804925,
+  "n_total_unique_sequences": 14175,
+  "total_pairs_exact_audited": 100458225,
+  "exact_ed3_nw40_edges": 1804779,
   "exact_substring_len8_edges": 8079,
-  "band30_40_3mer_candidate_edges": 228303,
+  "band30_40_3mer_candidate_edges": 228282,
   "ed_clusters": {
     "ed1_cluster": {
-      "n_sequences": 14176,
-      "n_clusters": 9382,
-      "n_singleton_clusters": 8061,
+      "n_sequences": 14175,
+      "n_clusters": 9381,
+      "n_singleton_clusters": 8060,
       "n_sequences_in_multimember_clusters": 6115,
-      "frac_sequences_in_multimember_clusters": 0.431363,
+      "frac_sequences_in_multimember_clusters": 0.431393,
       "max_cluster_size": 103,
       "largest_component_frac": 0.007266,
-      "p99_cluster_size": 12.19,
+      "p99_cluster_size": 12.2,
       "n_verified_edges": 7317,
       "n_cross_cluster_violations": 0,
       "frac_edges_leaked": 0.0
     },
     "ed2_cluster": {
-      "n_sequences": 14176,
-      "n_clusters": 7531,
-      "n_singleton_clusters": 6120,
+      "n_sequences": 14175,
+      "n_clusters": 7530,
+      "n_singleton_clusters": 6119,
       "n_sequences_in_multimember_clusters": 8056,
-      "frac_sequences_in_multimember_clusters": 0.568284,
+      "frac_sequences_in_multimember_clusters": 0.568325,
       "max_cluster_size": 1077,
-      "largest_component_frac": 0.075973,
+      "largest_component_frac": 0.075979,
       "p99_cluster_size": 17.0,
       "n_verified_edges": 26966,
       "n_cross_cluster_violations": 0,
       "frac_edges_leaked": 0.0
     },
     "ed3_cluster": {
-      "n_sequences": 14176,
+      "n_sequences": 14175,
       "n_clusters": 6430,
       "n_singleton_clusters": 5125,
-      "n_sequences_in_multimember_clusters": 9051,
-      "frac_sequences_in_multimember_clusters": 0.638473,
+      "n_sequences_in_multimember_clusters": 9050,
+      "frac_sequences_in_multimember_clusters": 0.638448,
       "max_cluster_size": 2388,
-      "largest_component_frac": 0.168454,
+      "largest_component_frac": 0.168466,
       "p99_cluster_size": 17.0,
-      "n_verified_edges": 47283,
+      "n_verified_edges": 47282,
       "n_cross_cluster_violations": 0,
       "frac_edges_leaked": 0.0
     },
     "ed3_sub_cluster": {
-      "n_sequences": 14176,
+      "n_sequences": 14175,
       "n_clusters": 5329,
       "n_singleton_clusters": 4104,
-      "n_sequences_in_multimember_clusters": 10072,
-      "frac_sequences_in_multimember_clusters": 0.710497,
+      "n_sequences_in_multimember_clusters": 10071,
+      "frac_sequences_in_multimember_clusters": 0.710476,
       "max_cluster_size": 3490,
-      "largest_component_frac": 0.246191,
+      "largest_component_frac": 0.246208,
       "p99_cluster_size": 20.0,
-      "n_verified_edges": 55362,
+      "n_verified_edges": 55361,
       "n_cross_cluster_violations": 0,
       "frac_edges_leaked": 0.0
     }
@@ -64,171 +64,171 @@
   "percolation_highlights": {
     "0.95": {
       "graph_completeness": "Exact_AllPairs_Eq1",
-      "cc_largest_frac": 0.003033,
-      "cc_n_clusters": 12271,
-      "hc_n_clusters": 12790,
+      "cc_largest_frac": 0.003034,
+      "cc_n_clusters": 12270,
+      "hc_n_clusters": 12789,
       "hc_edges_leaked": 892,
       "hc_frac_edges_leaked": 0.311997
     },
     "0.9": {
       "graph_completeness": "Exact_AllPairs_Eq1",
       "cc_largest_frac": 0.007619,
-      "cc_n_clusters": 8716,
-      "hc_n_clusters": 10114,
+      "cc_n_clusters": 8715,
+      "hc_n_clusters": 10113,
       "hc_edges_leaked": 4630,
       "hc_frac_edges_leaked": 0.338549
     },
     "0.85": {
       "graph_completeness": "Exact_AllPairs_Eq1",
-      "cc_largest_frac": 0.008253,
-      "cc_n_clusters": 7324,
-      "hc_n_clusters": 8702,
+      "cc_largest_frac": 0.008254,
+      "cc_n_clusters": 7323,
+      "hc_n_clusters": 8701,
       "hc_edges_leaked": 6880,
       "hc_frac_edges_leaked": 0.281471
     },
     "0.8": {
       "graph_completeness": "Exact_AllPairs_Eq1",
-      "cc_largest_frac": 0.039997,
+      "cc_largest_frac": 0.04,
       "cc_n_clusters": 6079,
-      "hc_n_clusters": 7375,
-      "hc_edges_leaked": 13047,
-      "hc_frac_edges_leaked": 0.29571
+      "hc_n_clusters": 7374,
+      "hc_edges_leaked": 13044,
+      "hc_frac_edges_leaked": 0.295648
     },
     "0.75": {
       "graph_completeness": "Exact_AllPairs_Eq1",
-      "cc_largest_frac": 0.113149,
+      "cc_largest_frac": 0.113157,
       "cc_n_clusters": 5141,
-      "hc_n_clusters": 6520,
-      "hc_edges_leaked": 20283,
-      "hc_frac_edges_leaked": 0.330768
+      "hc_n_clusters": 6519,
+      "hc_edges_leaked": 20280,
+      "hc_frac_edges_leaked": 0.330724
     },
     "0.7": {
       "graph_completeness": "Exact_AllPairs_Eq1",
-      "cc_largest_frac": 0.211061,
+      "cc_largest_frac": 0.211076,
       "cc_n_clusters": 4463,
       "hc_n_clusters": 5934,
       "hc_edges_leaked": 30667,
-      "hc_frac_edges_leaked": 0.386838
+      "hc_frac_edges_leaked": 0.386858
     },
     "0.65": {
       "graph_completeness": "Exact_AllPairs_Eq1",
-      "cc_largest_frac": 0.372672,
+      "cc_largest_frac": 0.372628,
       "cc_n_clusters": 3491,
-      "hc_n_clusters": 5141,
-      "hc_edges_leaked": 47610,
-      "hc_frac_edges_leaked": 0.450451
+      "hc_n_clusters": 5140,
+      "hc_edges_leaked": 47609,
+      "hc_frac_edges_leaked": 0.450459
     },
     "0.6": {
       "graph_completeness": "Exact_AllPairs_Eq1",
-      "cc_largest_frac": 0.52737,
+      "cc_largest_frac": 0.527337,
       "cc_n_clusters": 2737,
-      "hc_n_clusters": 4446,
-      "hc_edges_leaked": 85554,
-      "hc_frac_edges_leaked": 0.541917
+      "hc_n_clusters": 4445,
+      "hc_edges_leaked": 85553,
+      "hc_frac_edges_leaked": 0.541924
     },
     "0.55": {
       "graph_completeness": "Exact_AllPairs_Eq1",
-      "cc_largest_frac": 0.666549,
+      "cc_largest_frac": 0.666526,
       "cc_n_clusters": 2112,
       "hc_n_clusters": 3853,
-      "hc_edges_leaked": 144100,
-      "hc_frac_edges_leaked": 0.630582
+      "hc_edges_leaked": 144096,
+      "hc_frac_edges_leaked": 0.630584
     },
     "0.5": {
       "graph_completeness": "Exact_AllPairs_Eq1",
-      "cc_largest_frac": 0.820471,
+      "cc_largest_frac": 0.820459,
       "cc_n_clusters": 1227,
-      "hc_n_clusters": 2956,
-      "hc_edges_leaked": 379439,
-      "hc_frac_edges_leaked": 0.786402
+      "hc_n_clusters": 2957,
+      "hc_edges_leaked": 379457,
+      "hc_frac_edges_leaked": 0.786457
     },
     "0.45": {
       "graph_completeness": "Exact_AllPairs_Eq1",
-      "cc_largest_frac": 0.905333,
+      "cc_largest_frac": 0.905326,
       "cc_n_clusters": 694,
-      "hc_n_clusters": 2369,
-      "hc_edges_leaked": 672806,
-      "hc_frac_edges_leaked": 0.841037
+      "hc_n_clusters": 2368,
+      "hc_edges_leaked": 672709,
+      "hc_frac_edges_leaked": 0.840949
     },
     "0.4": {
       "graph_completeness": "Exact_AllPairs_Eq1",
-      "cc_largest_frac": 0.966634,
+      "cc_largest_frac": 0.966631,
       "cc_n_clusters": 225,
       "hc_n_clusters": 1447,
-      "hc_edges_leaked": 1651129,
-      "hc_frac_edges_leaked": 0.915121
+      "hc_edges_leaked": 1650991,
+      "hc_frac_edges_leaked": 0.915119
     },
     "0.3": {
       "graph_completeness": "Candidate_3mer_Seeded_LowerBound",
       "cc_largest_frac": 0.999859,
       "cc_n_clusters": 3,
       "hc_n_clusters": 927,
-      "hc_edges_leaked": 1888236,
-      "hc_frac_edges_leaked": 0.928986
+      "hc_edges_leaked": 1888084,
+      "hc_frac_edges_leaked": 0.928988
     }
   },
   "dramp5_within_corpus": {
-    "n_unique_sequences": 10145,
+    "n_unique_sequences": 10144,
     "direct_ed1_within_corpus": {
       "n_direct_edges": 4377,
       "n_sequences_with_direct_neighbor": 3843,
-      "frac_sequences_with_direct_neighbor": 0.378807
+      "frac_sequences_with_direct_neighbor": 0.378845
     },
     "direct_ed3_within_corpus": {
-      "n_direct_edges": 26329,
-      "n_sequences_with_direct_neighbor": 5874,
-      "frac_sequences_with_direct_neighbor": 0.579004
+      "n_direct_edges": 26328,
+      "n_sequences_with_direct_neighbor": 5873,
+      "frac_sequences_with_direct_neighbor": 0.578963
     },
     "direct_ed3_or_sub_within_corpus": {
-      "n_direct_edges": 30701,
-      "n_sequences_with_direct_neighbor": 6516,
-      "frac_sequences_with_direct_neighbor": 0.642287
+      "n_direct_edges": 30700,
+      "n_sequences_with_direct_neighbor": 6515,
+      "frac_sequences_with_direct_neighbor": 0.642252
     },
     "ed1_cluster": {
-      "n_clusters": 7118,
+      "n_clusters": 7117,
       "n_in_multimember": 3937,
-      "frac_in_multimember": 0.388073,
+      "frac_in_multimember": 0.388111,
       "max_cluster_size": 103
     },
     "ed3_cluster": {
       "n_clusters": 5157,
-      "n_in_multimember": 5920,
-      "frac_in_multimember": 0.583539,
+      "n_in_multimember": 5919,
+      "frac_in_multimember": 0.583498,
       "max_cluster_size": 1417
     },
     "ed3_sub_cluster": {
       "n_clusters": 4460,
-      "n_in_multimember": 6595,
-      "frac_in_multimember": 0.650074,
+      "n_in_multimember": 6594,
+      "frac_in_multimember": 0.650039,
       "max_cluster_size": 2029
     },
     "cc80_cluster": {
       "n_clusters": 4822,
-      "n_in_multimember": 6395,
-      "frac_in_multimember": 0.63036,
+      "n_in_multimember": 6394,
+      "frac_in_multimember": 0.630323,
       "max_cluster_size": 271
     },
     "cc70_cluster": {
       "n_clusters": 3700,
-      "n_in_multimember": 7333,
-      "frac_in_multimember": 0.722819,
+      "n_in_multimember": 7332,
+      "frac_in_multimember": 0.722792,
       "max_cluster_size": 1656
     },
     "hc50_cluster": {
-      "n_clusters": 2653,
-      "n_in_multimember": 8907,
-      "frac_in_multimember": 0.877969,
+      "n_clusters": 2654,
+      "n_in_multimember": 8905,
+      "frac_in_multimember": 0.877859,
       "max_cluster_size": 97
     },
     "hc40_cluster": {
       "n_clusters": 1384,
-      "n_in_multimember": 9829,
-      "frac_in_multimember": 0.968852,
+      "n_in_multimember": 9828,
+      "frac_in_multimember": 0.968849,
       "max_cluster_size": 124
     },
     "hc30_cluster": {
       "n_clusters": 913,
-      "n_in_multimember": 10060,
+      "n_in_multimember": 10059,
       "frac_in_multimember": 0.991621,
       "max_cluster_size": 186
     }
@@ -281,7 +281,7 @@
       "max_cluster_size": 2091
     },
     "hc50_cluster": {
-      "n_clusters": 1355,
+      "n_clusters": 1356,
       "n_in_multimember": 5952,
       "frac_in_multimember": 0.914567,
       "max_cluster_size": 84

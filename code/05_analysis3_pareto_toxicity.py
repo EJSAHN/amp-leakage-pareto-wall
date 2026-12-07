@@ -127,6 +127,7 @@ def summarize_potency_toxicity_pair(
         "median_mic_uM": round(float(sub[mic_col].median()), 4),
         "median_tox_uM": round(float(sub[tox_col].median()), 4),
         "median_ti_raw": round(float(10.0 ** sub["log10_ti"].median()), 4),
+        "median_ti_arithmetic": round(float((sub[tox_col] / sub[mic_col]).median()), 4),
         "median_log10_ti_raw": round(float(bt_ti["point"]), 6),
         "median_log10_ti_ci_low": round(float(bt_ti["ci_low"]), 6),
         "median_log10_ti_ci_high": round(float(bt_ti["ci_high"]), 6),
@@ -522,6 +523,9 @@ def main() -> None:
     # Origin & Architectural Regimes (strict hem_binary_hc50_50uM & strict exact HC50 TI)
     d_hem_bin = d_master.dropna(subset=["hem_binary_hc50_50uM"]).copy()
     p_df_exact = p_df.loc[p_df["is_exact_strict_hc50"] == 1].copy()
+    for _df in (d_hem_bin, p_df_exact):
+        _df["is_explicit_free_cterm"] = _df["chem_entity_key"].str.contains(r"\|C:Free\|", regex=True).astype(int)
+        _df["is_explicit_linear_topo"] = _df["chem_entity_key"].str.endswith("|T:Linear").astype(int)
     regime_rows: list[dict[str, Any]] = []
     strata_defs = [
         ("Origin_Plant", "origin_class == 'Plant'"),
@@ -531,10 +535,12 @@ def main() -> None:
         ("Origin_Amphibian", "origin_class == 'Amphibian'"),
         ("Origin_Synthetic", "origin_class == 'Synthetic'"),
         ("Arch_CysRich_SeqProxy", "is_cys_rich_disulfide == 1"),
-        ("Arch_Linear_NonCysRich", "is_cys_rich_disulfide == 0 and is_cyclic == 0"),
+        ("Arch_Explicit_Linear_NonCysRich", "is_cys_rich_disulfide == 0 and is_explicit_linear_topo == 1"),
+        ("Arch_Not_Annotated_Cyclic_NonCysRich", "is_cys_rich_disulfide == 0 and is_cyclic == 0"),
         ("Arch_Cyclic_Any", "is_cyclic == 1"),
         ("Mod_C_Amidated", "is_c_amidated == 1"),
-        ("Mod_Free_CTerm", "is_c_amidated == 0"),
+        ("Mod_Explicit_Free_CTerm", "is_explicit_free_cterm == 1"),
+        ("Mod_Not_Annotated_C_Amidated", "is_c_amidated == 0"),
     ]
     for s_lab, expr in strata_defs:
         sb = d_hem_bin.query(expr)
@@ -676,8 +682,54 @@ def main() -> None:
     biophys_mod_df.to_csv(RESULTS / "pareto_biophysical_regressions.csv", index=False)
     inter_df.to_csv(RESULTS / "pareto_kingdom_interaction_tests.csv", index=False)
 
+    # Primary-paper audit sensitivity for Fig. 3A frontier points:
+    # Primary curated tables already incorporate protocol/primary_source_corrections.json:
+    #   - Conlon et al. 2009 (PMID 19379837): DRAMP01890/01891 corrected to left-censored LC50 <= 8 uM (excluded from exact HC50, toxic=1);
+    #     DRAMP01892/01893 quarantined as unresolved pending full table.
+    #   - Frecer et al. 2004 (PMID 15328096, Tables 1-2): DRAMP04064 V1 sequence & mods corrected (merging with DRAMP31610);
+    #     DRAMP04064-04070 comparators (17 <=, 3 >=) and V6 Salmonella 518 nM restored.
+    # Below we ALSO run an exclusion sensitivity removing all Frecer V1-V7 (+ Conlon) entries entirely.
+    key_to_ids = p_can.groupby("chem_entity_key")["dramp_id"].apply(lambda s: sorted(set(s.astype(str)))).to_dict()
+    p_ex_aud = p_df_exact.copy()
+    p_ex_aud["dramp_id_list"] = p_ex_aud["chem_entity_key"].map(lambda k: key_to_ids.get(k, []))
+
+    def _audit_sub(drop_ids: set[str]) -> dict[str, Any]:
+        sub = p_ex_aud.loc[~p_ex_aud["dramp_id_list"].map(lambda lst: any(i in drop_ids for i in lst))].copy()
+        pf_m = pareto_frontier_mask(sub["log10_mic"].to_numpy(), sub["log10_hc50"].to_numpy())
+        fr = sub.loc[pf_m].sort_values("dramp_any_mic_exact_uM")
+        b_s = sub.dropna(subset=["dramp_bact_mic_exact_uM"]).copy()
+        f_s = sub.dropna(subset=["dramp_fung_mic_exact_uM"]).copy()
+        bt_b_rho = fast_cluster_bootstrap_spearman_ci(
+            np.log10(b_s["dramp_bact_mic_exact_uM"].to_numpy()),
+            np.log10(b_s["hc50_plot_uM"].to_numpy()),
+            b_s["cc80_cluster"].to_numpy(),
+            n_boot=1000,
+            seed=SEED,
+        )
+        return {
+            "n_exact_pool": int(len(sub)),
+            "n_frontier": int(len(fr)),
+            "frontier_dramp_ids": [",".join(x) for x in fr["dramp_id_list"].tolist()],
+            "n_bacteria": int(len(b_s)),
+            "bacteria_median_ti_geom": round(float(10.0 ** np.log10(b_s["hc50_plot_uM"] / b_s["dramp_bact_mic_exact_uM"]).median()), 4),
+            "bacteria_median_ti_arith": round(float((b_s["hc50_plot_uM"] / b_s["dramp_bact_mic_exact_uM"]).median()), 4),
+            "bacteria_spearman_rho": round(float(spearmanr(np.log10(b_s["dramp_bact_mic_exact_uM"]), np.log10(b_s["hc50_plot_uM"])).statistic), 4),
+            "bacteria_spearman_ci_low": round(float(bt_b_rho["ci_low"]), 4),
+            "bacteria_spearman_ci_high": round(float(bt_b_rho["ci_high"]), 4),
+            "n_fungi": int(len(f_s)),
+            "fungi_median_ti_geom": round(float(10.0 ** np.log10(f_s["hc50_plot_uM"] / f_s["dramp_fung_mic_exact_uM"]).median()), 4),
+            "fungi_median_ti_arith": round(float((f_s["hc50_plot_uM"] / f_s["dramp_fung_mic_exact_uM"]).median()), 4),
+        }
+
+    conlon_ids = {"DRAMP01890", "DRAMP01891", "DRAMP01892", "DRAMP01893"}
+    frecer_ids = {"DRAMP04064", "DRAMP04065", "DRAMP04066", "DRAMP04067", "DRAMP04068", "DRAMP04069", "DRAMP04070", "DRAMP31610"}
+    frontier_audit_sens = {
+        "primary_source_corrected_cohort": _audit_sub(set()),
+        "excl_all_frecer2004_and_conlon2009_entries": _audit_sub(conlon_ids | frecer_ids),
+    }
+
     summary = {
-        "schema_version": "2.0_strict_hc50_mic_chementity_fdr",
+        "schema_version": "2.1_strict_hc50_mic_chementity_fdr_frontier_audit",
         "elapsed_seconds": round(time.time() - t0, 2),
         "quant_couplings": quant_rows,
         "paired_bact_vs_fung_ti_gap": paired_ti_dict,
@@ -686,6 +738,7 @@ def main() -> None:
         "n_exact_strict_hc50_pool_dramp5": int(len(p_df_exact)),
         "n_all_strict_hc50_pool_dramp5": int(len(p_df)),
         "frac_all_strict_hc50_right_censored": round(float(p_df["hem_strict_hc50_right_censored"].mean()), 6) if len(p_df) > 0 else 0.0,
+        "primary_paper_frontier_audit_sensitivity": frontier_audit_sens,
         "clinical_amps_audit": clin_audit,
     }
     (RESULTS / "analysis3_pareto_summary.json").write_bytes(

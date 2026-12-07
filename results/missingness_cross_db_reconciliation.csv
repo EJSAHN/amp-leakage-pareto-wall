@@ -1,10 +1,10 @@
 reconciliation,estimand_type,n_audited,n_cc80_clusters,n_positive_events,raw_positive_rate,cluster_boot_ci_low,cluster_boot_ci_high,cc80_equal_weighted_rate,cc80_eq_ci_low,cc80_eq_ci_high,iid_cp_ci_low,iid_cp_ci_high,reference_rate
-DRAMP_HemUntested_LSpecificResolved_in_Hemolytik,Conditional_LSpecific_ChemCategory_Reconciliation,26,17,9,0.346154,0.073693,0.605283,0.22549,0.058824,0.411765,0.172144,0.556672,0.178357
-DRAMP_HemUntested_ExactChemEntity_KnownState_in_Hemolytik,Conditional_ChemCategory_Reconciliation,28,19,9,0.321429,0.083333,0.579129,0.201754,0.069956,0.394737,0.158776,0.523516,0.178357
-DRAMP_HemUntested_ExactChemEntity_All_in_Hemolytik,Conditional_ExactChemEntity_Reconciliation,28,19,9,0.321429,0.083333,0.579129,0.201754,0.069956,0.394737,0.158776,0.523516,0.178357
-DRAMP_HemUntested_SeqOnly_in_Hemolytik_Sensitivity,Conditional_SequenceOverlap_Sensitivity,228,114,38,0.166667,0.103087,0.269943,0.200142,0.13486,0.2752,0.120724,0.221509,0.181564
-DRAMP_HemUntested_DirectED1_NeighborHazard_in_Hemolytik,Direct_d1_Neighborhood_Hazard_NotDirectAssay,137,58,38,0.277372,0.162116,0.438264,0.324521,0.210259,0.451724,0.204348,0.360286,0.181564
-DRAMP_HemUntested_TransitiveED1_ComponentHazard_in_Hemolytik,Transitive_ED1_Component_Hazard_NotDirectAssay,239,63,76,0.317992,0.183904,0.493556,0.36174,0.251863,0.492199,0.259449,0.381117,0.181564
-DRAMP_AntibactOnly_ExactChemEntity_in_GRAMPAExclDRAMP_Fungi16,Conditional_ExactChemEntity_Reconciliation,8,8,3,0.375,0.125,0.75,0.375,0.125,0.75,0.085233,0.755137,0.625
+DRAMP_HemUntested_LSpecificResolved_in_Hemolytik,Conditional_LSpecific_ChemCategory_Reconciliation,26,17,9,0.346154,0.073693,0.605283,0.22549,0.058824,0.411765,0.172144,0.556672,0.180054
+DRAMP_HemUntested_ExactChemEntity_KnownState_in_Hemolytik,Conditional_ChemCategory_Reconciliation,28,19,9,0.321429,0.083333,0.579129,0.201754,0.069956,0.394737,0.158776,0.523516,0.180054
+DRAMP_HemUntested_ExactChemEntity_All_in_Hemolytik,Conditional_ExactChemEntity_Reconciliation,28,19,9,0.321429,0.083333,0.579129,0.201754,0.069956,0.394737,0.158776,0.523516,0.180054
+DRAMP_HemUntested_SeqOnly_in_Hemolytik_Sensitivity,Conditional_SequenceOverlap_Sensitivity,228,114,38,0.166667,0.103087,0.269943,0.200142,0.13486,0.2752,0.120724,0.221509,0.183345
+DRAMP_HemUntested_DirectED1_NeighborHazard_in_Hemolytik,Direct_d1_Neighborhood_Hazard_NotDirectAssay,137,58,38,0.277372,0.162116,0.438264,0.324521,0.210259,0.451724,0.204348,0.360286,0.183345
+DRAMP_HemUntested_TransitiveED1_ComponentHazard_in_Hemolytik,Transitive_ED1_Component_Hazard_NotDirectAssay,239,63,76,0.317992,0.183904,0.493556,0.36174,0.251863,0.492199,0.259449,0.381117,0.183345
+DRAMP_AntibactOnly_ExactChemEntity_in_GRAMPAExclDRAMP_Fungi16,Conditional_ExactChemEntity_Reconciliation,47,37,22,0.468085,0.312465,0.612245,0.425676,0.283784,0.574324,0.321115,0.619222,0.595745
 DRAMP_AntibactOnly_SeqOnly_in_GRAMPAExclDRAMP_Fungi16,Conditional_SequenceOverlap_ExclDRAMP,211,141,100,0.473934,0.379483,0.57079,0.453646,0.379311,0.531699,0.404979,0.543631,0.578199
 DRAMP_AntibactOnly_SeqOnly_in_GRAMPAAll_Fungi16,Conditional_SequenceOverlap_AllGRAMPA,211,141,100,0.473934,0.379483,0.57079,0.453646,0.379311,0.531699,0.404979,0.543631,0.578199

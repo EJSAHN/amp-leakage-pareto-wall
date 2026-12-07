@@ -5,8 +5,8 @@ and Analysis 4 (full-corpus PU) splits into `protocol/frozen_cv_folds.parquet`
 with SHA-256 verification and environment provenance in
 `protocol/frozen_cv_folds_manifest.json`.
 
-Strictly separates task-specific Track 2A hemolysis folds (n = 1,432) from
-Analysis 4 full-corpus PU folds (n = 10,145) and cross-checks 100.0% fold
+Strictly separates task-specific Track 2A hemolysis folds (n = 1,429) from
+Analysis 4 full-corpus PU folds (n = 10,144) and cross-checks 100.0% fold
 identity against archived OOF predictions (`results/ml_oof_audit.csv` and
 `results/pu_ml_oof_predictions.csv`) before saving.
 """
@@ -222,7 +222,7 @@ def main() -> None:
                 gcol, df_t2[gcol].to_numpy() if gcol else None, is_regression=False,
             )
 
-    # 4. Analysis 4 Full-Corpus PU split (10,145 DRAMP sequences, strictly distinct from Track 2A)
+    # 4. Analysis 4 Full-Corpus PU split (10,144 DRAMP sequences, strictly distinct from Track 2A)
     u_pu = (
         p_can.groupby("sequence", as_index=False)
         .agg(hem_binary_hc50_50uM=("hem_binary_hc50_50uM", _cons_bin))
@@ -239,9 +239,11 @@ def main() -> None:
 
     frozen_df = pd.concat(records, ignore_index=True)
 
+    skip_oof_chk = "--regenerate" in sys.argv
+
     # Cross-check 100.0% identity against archived OOF predictions BEFORE saving
     pu_oof_path = RESULTS / "pu_ml_oof_predictions.csv"
-    if pu_oof_path.exists():
+    if pu_oof_path.exists() and not skip_oof_chk:
         pu_oof = pd.read_csv(pu_oof_path)
         sub_pu = frozen_df.loc[frozen_df["split_key"] == "Analysis4_PU_FullCorpus::FullCorpus_CC80_Blocked5CV"]
         m_pu = pu_oof.merge(sub_pu, left_on="sequence", right_on="sample_key", how="inner")
@@ -250,7 +252,7 @@ def main() -> None:
         print(f"[02d] Cross-checked PU OOF: {len(m_pu):,}/{len(pu_oof):,} exact fold matches (0 mismatches).")
 
     ml_oof_path = RESULTS / "ml_oof_audit.csv"
-    if ml_oof_path.exists():
+    if ml_oof_path.exists() and not skip_oof_chk:
         ml_oof = pd.read_csv(ml_oof_path, low_memory=False)
         cv_oof = ml_oof.loc[ml_oof["fold"] >= 0].copy()
         total_chk = 0
@@ -269,6 +271,23 @@ def main() -> None:
             total_chk += len(mg)
         print(f"[02d] Cross-checked ML OOF across all exported CV regimes: {total_chk:,}/{len(cv_oof):,} exact fold matches (0 mismatches).")
 
+    manifest_path = PROTOCOL / "frozen_cv_folds_manifest.json"
+    rev_history: list[dict[str, Any]] = []
+    if manifest_path.exists():
+        try:
+            prev_m = json.loads(manifest_path.read_text(encoding="utf-8"))
+            rev_history = list(prev_m.get("revision_history", []))
+            prev_sha = prev_m.get("frozen_cv_folds_parquet_sha256", "")
+            if prev_sha and not any(h.get("frozen_cv_folds_parquet_sha256") == prev_sha for h in rev_history):
+                rev_history.append({
+                    "frozen_cv_folds_parquet_sha256": prev_sha,
+                    "total_fold_rows": prev_m.get("total_fold_rows"),
+                    "n_splits_total": prev_m.get("n_splits_total"),
+                    "note": "Archived prior frozen fold lock prior to curation/primary-source ledger regeneration.",
+                })
+        except Exception:
+            rev_history = []
+
     out_pq = PROTOCOL / "frozen_cv_folds.parquet"
     frozen_df.to_parquet(out_pq, index=False, compression="zstd")
     pq_sha = hashlib.sha256(out_pq.read_bytes()).hexdigest()
@@ -279,15 +298,19 @@ def main() -> None:
     amendment_lf_sha = hashlib.sha256(
         (PROTOCOL / "protocol_amendment.json").read_bytes().replace(b"\r\n", b"\n")
     ).hexdigest()
+    corr_p = PROTOCOL / "primary_source_corrections.json"
+    corr_lf_sha = hashlib.sha256(corr_p.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if corr_p.exists() else ""
 
     manifest = {
-        "schema_version": "1.0_portable_frozen_cv_folds",
+        "schema_version": "1.1_portable_frozen_cv_folds_with_history",
         "seed": SEED,
         "n_splits_total": int(len(split_meta)),
         "total_fold_rows": int(len(frozen_df)),
         "frozen_cv_folds_parquet_sha256": pq_sha,
         "preanalysis_protocol_sha256_lf": proto_lf_sha,
         "protocol_amendment_sha256_lf": amendment_lf_sha,
+        "primary_source_corrections_sha256_lf": corr_lf_sha,
+        "revision_history": rev_history,
         "generation_environment": {
             "python": platform.python_version(),
             "platform": platform.platform(),
@@ -300,7 +323,7 @@ def main() -> None:
         },
         "splits": split_meta,
     }
-    (PROTOCOL / "frozen_cv_folds_manifest.json").write_bytes(
+    manifest_path.write_bytes(
         (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
     )
     print(

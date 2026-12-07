@@ -11,6 +11,7 @@ years, and microbial taxonomy groups.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -35,7 +36,17 @@ from amp_stats_lib import (
 ROOT = bootstrap_runtime()
 DATA_RAW = ROOT / "data_raw"
 DATA_CURATED = ROOT / "data_curated"
+PROTOCOL = ROOT / "protocol"
 DATA_CURATED.mkdir(parents=True, exist_ok=True)
+
+
+def load_primary_source_corrections() -> tuple[dict[str, Any], str]:
+    """Load provenance-bearing primary-source correction/quarantine ledger (raw files untouched)."""
+    p = PROTOCOL / "primary_source_corrections.json"
+    if not p.exists():
+        return {"hemolysis_overrides": {}, "sequence_and_modification_overrides": {}, "target_assay_overrides": []}, ""
+    raw_b = p.read_bytes().replace(b"\r\n", b"\n")
+    return json.loads(raw_b.decode("utf-8")), hashlib.sha256(raw_b).hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -158,8 +169,10 @@ TARGET_RULES: list[tuple[str, str, str]] = [
     (r"\bpseudomonas\s+aeruginosa|\bp\.\s*aeruginosa|\bb\.\s*pyocyaneus", "Pseudomonas aeruginosa", "Gram_Negative_Bacteria"),
     (r"\bpseudomonas\s+syringae|\bp\.\s*syringae", "Pseudomonas syringae", "Gram_Negative_Bacteria"),
     (r"\bpseudomonas\s+(?:putida|fluorescens|corrugata|\w+)|\bp\.\s*(?:putida|fluorescens|corrugata)", "Pseudomonas spp.", "Gram_Negative_Bacteria"),
-    (r"\bklebsiella\s+pneumoniae?|\bk\.\s*pneumoniae?|\bk\.\s*oxytoca", "Klebsiella pneumoniae", "Gram_Negative_Bacteria"),
-    (r"\bacinetobacter\s+baumannii|\ba\.\s*baumannii|\ba\.\s*calcoaceticus", "Acinetobacter baumannii", "Gram_Negative_Bacteria"),
+    (r"\bklebsiella\s+pneumoniae?|\bk\.\s*pneumoniae?", "Klebsiella pneumoniae", "Gram_Negative_Bacteria"),
+    (r"\bklebsiella\s+oxytoca|\bk\.\s*oxytoca", "Klebsiella oxytoca", "Gram_Negative_Bacteria"),
+    (r"\bacinetobacter\s+baumannii|\ba\.\s*baumannii", "Acinetobacter baumannii", "Gram_Negative_Bacteria"),
+    (r"\bacinetobacter\s+calcoaceticus|\ba\.\s*calcoaceticus", "Acinetobacter calcoaceticus", "Gram_Negative_Bacteria"),
     (r"\bsalmonella\s+(?:enterica|typhimurium|enteritidis|typhi|pullorum|choleraesuis|\w+)|\bs\.\s*(?:typhimurium|enterica|enteritidis|typhi|pullorum)", "Salmonella enterica", "Gram_Negative_Bacteria"),
     (r"\benterobacter\s+(?:cloacae|aerogenes|\w+)|\be\.\s*(?:cloacae|aerogenes)", "Enterobacter spp.", "Gram_Negative_Bacteria"),
     (r"\bxanthomonas\s+\w+|\bx\.\s*(?:vesicatoria|axonopodis|oryzae|campestris)", "Xanthomonas spp.", "Gram_Negative_Bacteria"),
@@ -999,6 +1012,17 @@ def curate_dramp5() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
         for idx, v in enumerate(gen["DRAMP_ID"])
     ]
 
+    ledger, ledger_sha256 = load_primary_source_corrections()
+    seq_mod_ov = ledger.get("sequence_and_modification_overrides", {})
+    hem_ov = ledger.get("hemolysis_overrides", {})
+    assay_ov_map: dict[tuple[str, str], dict[str, Any]] = {
+        (str(e["dramp_id"]), str(e["target_species"])): e
+        for e in ledger.get("target_assay_overrides", [])
+    }
+    applied_seq_mod: set[str] = set()
+    applied_hem: set[str] = set()
+    applied_assay: set[tuple[str, str]] = set()
+
     act_raw = gen["Activity"].fillna("").astype(str)
     n_typo_antimrobial = int(act_raw.str.contains("Antimrobial", case=False, regex=False).sum())
     n_typo_anitifungal = int(act_raw.str.contains("Anitifungal", case=False, regex=False).sum())
@@ -1014,7 +1038,6 @@ def curate_dramp5() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
         # Preserve detection of lowercase D-amino-acid notation in raw Sequence if Stereochemistry unannotated
         has_lower_aa = any("a" <= ch <= "z" for ch in seq_raw)
         seq_clean = re.sub(r"\s+", "", seq_raw.upper())
-        is_canon = int(4 <= len(seq_clean) <= 150 and all(ch in AA_SET for ch in seq_clean))
 
         c_st = norm_c_term(r.get("C-terminal_Modification"))
         n_st = norm_n_term(r.get("N-terminal_Modification"))
@@ -1022,6 +1045,19 @@ def curate_dramp5() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
         ste_st = norm_stereo(r.get("Stereochemistry"))
         if ste_st == "Unannotated" and has_lower_aa:
             ste_st = "D_or_Mixed"
+
+        primary_audit_status = "Archival_Unmodified"
+        if did in seq_mod_ov:
+            ov_sm = seq_mod_ov[did]
+            seq_clean = str(ov_sm["sequence"]).strip().upper()
+            c_st = str(ov_sm["c_term_status"])
+            n_st = str(ov_sm["n_term_status"])
+            ste_st = str(ov_sm["stereo_status"])
+            top_st = str(ov_sm["topology_status"])
+            primary_audit_status = f"Primary_Corrected_{ov_sm['source_key']}"
+            applied_seq_mod.add(did)
+
+        is_canon = int(4 <= len(seq_clean) <= 150 and all(ch in AA_SET for ch in seq_clean))
         other_mod = str(r.get("Other_Modifications") or "").strip().lower()
         has_other_mod = int(
             bool(other_mod)
@@ -1054,11 +1090,59 @@ def curate_dramp5() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
 
         ref_info = parse_dramp_reference_map(r.get("Pubmed_ID"), r.get("Reference"))
         hem = parse_hemolysis_entry(r.get("Hemolytic_activity"), mw_da, ref_info=ref_info)
+        if did in hem_ov:
+            ov_h = hem_ov[did]
+            for k_h in [
+                "hem_tested", "hem_state", "hem_metric",
+                "hem_strict_hc50_uM", "hem_strict_hc50_low_uM", "hem_strict_hc50_high_uM",
+                "hem_strict_hc50_right_censored", "hem_strict_hc50_left_censored",
+                "hem_strict_hc50_is_range", "hem_strict_hc50_is_approx",
+                "hem_strict_hc50_is_exact_point", "hem_binary_hc50_50uM", "hem_binary_source",
+            ]:
+                if k_h in ov_h:
+                    hem[k_h] = float("nan") if ov_h[k_h] is None else ov_h[k_h]
+            primary_audit_status = f"Primary_{ov_h['action']}_{ov_h['source_key']}"
+            applied_hem.add(did)
+
         cyt = parse_cytotoxicity_entry(r.get("Cytotoxicity"), mw_da)
         orig = classify_origin(r.get("Source"), r.get("Family"), r.get("Name"))
 
         assays = parse_dramp_target_assays(did, seq_clean, mw_da, r.get("Target_Organism"), ref_info=ref_info)
         for a in assays:
+            ov_key = (did, str(a["target_species"]))
+            if ov_key in assay_ov_map:
+                ov_a = assay_ov_map[ov_key]
+                op_new = str(ov_a["operator"])
+                v_new = float(ov_a["value_raw"])
+                u_new = str(ov_a["unit_raw"])
+                uM_new, ufam_new = convert_conc_to_uM(v_new, u_new, mw_da)
+                is_rc_new = 1 if op_new in {">", ">=", "≥"} else 0
+                is_rc_strict_new = 1 if op_new == ">" else 0
+                is_lc_new = 1 if op_new in {"<", "<=", "≤"} else 0
+                is_ex_new = 1 if (is_rc_new == 0 and is_lc_new == 0) else 0
+                a["operator"] = op_new
+                a["value_raw"] = round(v_new, 6)
+                a["unit_raw"] = u_new
+                a["unit_family"] = ufam_new
+                a["value_uM"] = round(uM_new, 6)
+                a["val_low_uM"] = round(uM_new, 6)
+                a["val_high_uM"] = round(uM_new, 6)
+                a["log10_value_uM"] = round(math.log10(uM_new), 6)
+                a["is_right_censored"] = is_rc_new
+                a["is_left_censored"] = is_lc_new
+                a["is_range"] = 0
+                a["is_approx"] = 0
+                a["is_exact_uncensored"] = is_ex_new
+                a["definite_active_16uM"] = classify_interval_threshold(
+                    uM_new, uM_new, is_lc_new, is_rc_new, 16.0, 0, right_strict=is_rc_strict_new
+                )
+                a["definite_active_32uM"] = classify_interval_threshold(
+                    uM_new, uM_new, is_lc_new, is_rc_new, 32.0, 0, right_strict=is_rc_strict_new
+                )
+                a["primary_audit_corrected"] = 1
+                applied_assay.add(ov_key)
+            else:
+                a["primary_audit_corrected"] = 0
             a["chem_entity_key"] = chem_key
             a["is_known_chem_state"] = is_known_chem
             a["is_canonical_20aa"] = is_canon
@@ -1076,6 +1160,7 @@ def curate_dramp5() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
             "dramp_id": did,
             "sequence": seq_clean,
             "chem_entity_key": chem_key,
+            "primary_audit_status": primary_audit_status,
             "is_known_chem_state": is_known_chem,
             "is_canonical_20aa": is_canon,
             "name": str(r.get("Name") or "")[:120],
@@ -1112,6 +1197,10 @@ def curate_dramp5() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
         rec.update(cyt)
         rec.update(desc)
         rows_peptides.append(rec)
+
+    assert applied_seq_mod == set(seq_mod_ov.keys()), f"Unapplied seq/mod overrides: {set(seq_mod_ov.keys()) - applied_seq_mod}"
+    assert applied_hem == set(hem_ov.keys()), f"Unapplied hemolysis overrides: {set(hem_ov.keys()) - applied_hem}"
+    assert applied_assay == set(assay_ov_map.keys()), f"Unapplied target assay overrides: {set(assay_ov_map.keys()) - applied_assay}"
 
     pep_df = pd.DataFrame(rows_peptides)
     assay_df = pd.DataFrame(rows_assays)
@@ -1151,6 +1240,15 @@ def curate_dramp5() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
     audit = {
         "dramp5_general_raw_rows": n_raw,
         "dramp5_blank_id_reconciled": n_blank_id,
+        "primary_source_corrections_applied": {
+            "ledger_path": "protocol/primary_source_corrections.json",
+            "ledger_sha256": ledger_sha256,
+            "n_sequence_and_mod_overrides": len(applied_seq_mod),
+            "n_hemolysis_overrides": len(applied_hem),
+            "n_target_assay_overrides": len(applied_assay),
+            "hemolysis_override_ids": sorted(applied_hem),
+            "sequence_mod_override_ids": sorted(applied_seq_mod),
+        },
         "dramp5_canonical_20aa_rows": int(pep_df["is_canonical_20aa"].sum()),
         "dramp5_unique_canonical_sequences": int(canon_pep["sequence"].nunique()),
         "dramp5_unique_chem_entities": int(canon_pep["chem_entity_key"].nunique()),
@@ -1209,6 +1307,7 @@ def curate_grampa() -> tuple[pd.DataFrame, dict[str, Any]]:
     n_non_microbial = int((g["target_group"] == "Non_Microbial").sum())
     n_unknown_target = int((g["target_group"] == "Unknown").sum())
     n_oomycete = int((g["target_kingdom"] == "Oomycete").sum())
+    n_eligible_microbial = int(g["target_kingdom"].isin(["Bacteria", "Fungi"]).sum())
 
     # GRAMPA stores value = log10(MIC in uM) despite unit == 'uM'
     g_clean = g.loc[
@@ -1218,18 +1317,26 @@ def curate_grampa() -> tuple[pd.DataFrame, dict[str, Any]]:
         & (g["value"] >= -5.0)
         & (g["value"] <= 6.0)
     ].copy()
+    n_canonical_or_range_excl = int(n_eligible_microbial - len(g_clean))
     g_clean["log10_mic_uM"] = g_clean["value"].astype(float)
     g_clean["value_uM"] = 10.0 ** g_clean["log10_mic_uM"]
-    g_clean["is_c_amidated"] = g_clean["has_cterminal_amidation"].fillna(False).astype(int)
-    g_clean["is_modified_int"] = g_clean["is_modified"].fillna(False).astype(int)
+    has_mod_info = g_clean["datasource_has_modifications"].fillna(False).astype(bool)
+    n_unknown_mod_source = int((~has_mod_info).sum())
+    g_clean["datasource_has_modifications_int"] = has_mod_info.astype(int)
+    g_clean["is_c_amidated"] = np.where(has_mod_info, g_clean["has_cterminal_amidation"].fillna(False).astype(int), 0)
+    g_clean["is_modified_int"] = np.where(has_mod_info, g_clean["is_modified"].fillna(False).astype(int), 0)
     g_clean["c_term_status"] = np.where(
-        g_clean["is_c_amidated"] == 1,
-        "Amidated",
-        np.where(g_clean["is_modified_int"] == 0, "Free", "Other_Modified"),
+        ~has_mod_info,
+        "Unannotated",
+        np.where(
+            g_clean["is_c_amidated"] == 1,
+            "Amidated",
+            np.where(g_clean["is_modified_int"] == 0, "Free", "Other_Modified"),
+        ),
     )
-    g_clean["n_term_status"] = np.where(g_clean["is_modified_int"] == 0, "Free", "Unannotated")
-    g_clean["stereo_status"] = np.where(g_clean["is_modified_int"] == 0, "L_only", "Unannotated")
-    g_clean["topology_status"] = np.where(g_clean["is_modified_int"] == 0, "Linear", "Unannotated")
+    g_clean["n_term_status"] = np.where(~has_mod_info, "Unannotated", np.where(g_clean["is_modified_int"] == 0, "Free", "Unannotated"))
+    g_clean["stereo_status"] = np.where(~has_mod_info, "Unannotated", np.where(g_clean["is_modified_int"] == 0, "L_only", "Unannotated"))
+    g_clean["topology_status"] = np.where(~has_mod_info, "Unannotated", np.where(g_clean["is_modified_int"] == 0, "Linear", "Unannotated"))
     g_clean["chem_entity_key"] = [
         make_chem_entity_key(s, c, n, st, tp)
         for s, c, n, st, tp in zip(
@@ -1245,7 +1352,8 @@ def curate_grampa() -> tuple[pd.DataFrame, dict[str, Any]]:
     keep_cols = [
         "sequence", "chem_entity_key", "bacterium", "strain", "target_species", "target_group",
         "target_kingdom", "value_uM", "log10_mic_uM", "database", "is_from_dramp",
-        "is_modified_int", "is_c_amidated", "c_term_status", "n_term_status", "stereo_status", "topology_status",
+        "datasource_has_modifications_int", "is_modified_int", "is_c_amidated",
+        "c_term_status", "n_term_status", "stereo_status", "topology_status",
     ]
     g_clean = g_clean[keep_cols].reset_index(drop=True)
 
@@ -1254,6 +1362,8 @@ def curate_grampa() -> tuple[pd.DataFrame, dict[str, Any]]:
         "grampa_non_microbial_cancer_cell_rows_excluded": n_non_microbial,
         "grampa_oomycete_rows_separated": n_oomycete,
         "grampa_unmapped_target_rows_excluded": n_unknown_target,
+        "grampa_canonical_or_range_rows_excluded": n_canonical_or_range_excl,
+        "grampa_unknown_mod_source_rows": n_unknown_mod_source,
         "grampa_curated_rows": int(len(g_clean)),
         "grampa_curated_rows_excl_dramp": int((g_clean["is_from_dramp"] == 0).sum()),
         "grampa_unique_sequences": int(g_clean["sequence"].nunique()),

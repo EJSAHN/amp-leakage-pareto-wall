@@ -392,6 +392,100 @@ class TestAmpPipeline(unittest.TestCase):
         self.assertEqual(h_pair_lt["hem_binary_hc50_50uM"], 0.0)
         self.assertTrue(math.isnan(h_pair_le["hem_binary_hc50_50uM"]))
 
+    def test_grampa_unknown_mod_source_and_distinct_species_taxonomy(self) -> None:
+        # K. oxytoca and A. calcoaceticus MUST stay distinct species within Gram_Negative_Bacteria
+        sp_ko, grp_ko = curate_amp.classify_target_organism("K. oxytoca")
+        sp_ac, grp_ac = curate_amp.classify_target_organism("A. calcoaceticus")
+        self.assertEqual((sp_ko, grp_ko), ("Klebsiella oxytoca", "Gram_Negative_Bacteria"))
+        self.assertEqual((sp_ac, grp_ac), ("Acinetobacter calcoaceticus", "Gram_Negative_Bacteria"))
+        # YADAMP rows with datasource_has_modifications == False must map to Unannotated, NOT Free/L_only/Linear
+        g_cur_path = Path(__file__).resolve().parents[1] / "data_curated" / "grampa_mic_assays.parquet"
+        if g_cur_path.exists():
+            gdf = pd.read_parquet(g_cur_path)
+            if "datasource_has_modifications_int" in gdf.columns:
+                unk = gdf.loc[gdf["datasource_has_modifications_int"] == 0]
+                self.assertGreater(len(unk), 0)
+                self.assertTrue((unk["c_term_status"] == "Unannotated").all())
+                self.assertTrue((unk["stereo_status"] == "Unannotated").all())
+                self.assertTrue((unk["topology_status"] == "Unannotated").all())
+
+    def test_primary_source_corrections_propagation(self) -> None:
+        """Verify Conlon 2009 and Frecer 2004 primary-source corrections propagate to curated tables."""
+        proj = Path(__file__).resolve().parents[1]
+        ledger_p = proj / "protocol" / "primary_source_corrections.json"
+        self.assertTrue(ledger_p.exists())
+        dp_p = proj / "data_curated" / "dramp5_peptides.parquet"
+        dt_p = proj / "data_curated" / "dramp5_target_assays.parquet"
+        uf_p = proj / "data_curated" / "unique_peptide_features.parquet"
+        if dp_p.exists() and dt_p.exists() and uf_p.exists():
+            dp = pd.read_parquet(dp_p).set_index("dramp_id")
+            dt = pd.read_parquet(dt_p)
+            uf = pd.read_parquet(uf_p)
+            # Conlon 2009: DRAMP01890/01891 must be left-censored <=8 uM (not exact) and toxic=1
+            for did in ("DRAMP01890", "DRAMP01891"):
+                self.assertEqual(int(dp.loc[did, "hem_strict_hc50_left_censored"]), 1)
+                self.assertEqual(int(dp.loc[did, "hem_strict_hc50_is_exact_point"]), 0)
+                self.assertAlmostEqual(float(dp.loc[did, "hem_strict_hc50_uM"]), 8.0, places=6)
+                self.assertEqual(float(dp.loc[did, "hem_binary_hc50_50uM"]), 1.0)
+            # Conlon 2009: DRAMP01892/01893 must be quarantined (neither exact nor confident negative 0)
+            for did in ("DRAMP01892", "DRAMP01893"):
+                self.assertEqual(int(dp.loc[did, "hem_strict_hc50_is_exact_point"]), 0)
+                self.assertTrue(pd.isna(dp.loc[did, "hem_strict_hc50_uM"]))
+                self.assertTrue(pd.isna(dp.loc[did, "hem_binary_hc50_50uM"]))
+            # Frecer 2004 V1 (DRAMP04064): sequence fixed to Table 1, ghost CVKCKCKCGSGVKVKVKVC gone
+            self.assertEqual(str(dp.loc["DRAMP04064", "sequence"]), "CVKVKVKVGSGVKVKVKVC")
+            self.assertEqual(int((uf["sequence"] == "CVKCKCKCGSGVKVKVKVC").sum()), 0)
+            # Frecer 2004 V1-V7: mods restored and Table 2 comparators/518 nM applied
+            for did in ("DRAMP04064", "DRAMP04065", "DRAMP04066", "DRAMP04067", "DRAMP04068", "DRAMP04069", "DRAMP04070"):
+                self.assertEqual(str(dp.loc[did, "c_term_status"]), "Amidated")
+                self.assertEqual(str(dp.loc[did, "n_term_status"]), "Acetylated")
+                self.assertEqual(str(dp.loc[did, "topology_status"]), "Cyclic")
+                self.assertEqual(str(dp.loc[did, "stereo_status"]), "L_only")
+            v6_sal = dt.loc[(dt["dramp_id"] == "DRAMP04069") & (dt["target_species"] == "Salmonella enterica")]
+            self.assertEqual(len(v6_sal), 1)
+            self.assertAlmostEqual(float(v6_sal["value_raw"].iloc[0]), 518.0, places=3)
+            # All 17 restored <= rows must have is_left_censored == 1 and is_exact_uncensored == 0
+            frecer_le = dt.loc[
+                dt["dramp_id"].isin([f"DRAMP0406{i}" for i in range(4, 10)] + ["DRAMP04070"])
+                & (dt["operator"] == "<=")
+            ]
+            self.assertEqual(len(frecer_le), 17)
+            self.assertTrue((frecer_le["is_left_censored"] == 1).all())
+            self.assertTrue((frecer_le["is_exact_uncensored"] == 0).all())
+
+    def test_five_seed_single_model_mean_distinct_from_ensemble(self) -> None:
+        """Regression test: mean(R^2_s) across seeds must stay strictly distinct from R^2(mean(pred_s))."""
+        import importlib.util
+        mod_path = Path(__file__).resolve().parents[1] / "code" / "03_analysis1_leakage_ml.py"
+        spec = importlib.util.spec_from_file_location("analysis1_ml_mod", mod_path)
+        assert spec is not None and spec.loader is not None
+        ml_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ml_mod)
+
+        rng = np.random.default_rng(12345)
+        n = 500
+        y = rng.normal(0.0, 1.0, size=n)
+        cl = np.array([f"C{i // 10}" for i in range(n)])
+        # 5 noisy single-model predictions around 0.6*y with independent noise -> ensemble MUST beat single-model mean
+        preds = [0.6 * y + rng.normal(0.0, 0.5, size=n) for _ in range(5)]
+        base = 0.2 * y + rng.normal(0.0, 0.5, size=n)
+        res = ml_mod.summarize_multiseed_r2_vs_ensemble(y, preds, base, cl, n_boot=200, seed=42)
+        expected_mean = float(np.mean([1.0 - np.sum((y - p) ** 2) / np.sum((y - np.mean(y)) ** 2) for p in preds]))
+        expected_ens = float(1.0 - np.sum((y - np.mean(preds, axis=0)) ** 2) / np.sum((y - np.mean(y)) ** 2))
+        self.assertAlmostEqual(res["mean_single_model_r2"], expected_mean, places=5)
+        self.assertAlmostEqual(res["ensemble_r2"], expected_ens, places=5)
+        self.assertGreater(res["ensemble_r2"], res["mean_single_model_r2"] + 0.05)
+
+        # Also verify exported matched-cohort CSV keeps single-model mean and ensemble separated
+        mc_p = Path(__file__).resolve().parents[1] / "results" / "ml_matched_cohort_attribution.csv"
+        if mc_p.exists():
+            mc = pd.read_csv(mc_p).set_index("intervention_arm")
+            self.assertIn("2b_SequenceLevel_SizeMatched_Control_5SeedSingleModelMean", mc.index)
+            self.assertIn("2c_SequenceLevel_SizeMatched_Control_5ModelEnsemble", mc.index)
+            r_mean = float(mc.loc["2b_SequenceLevel_SizeMatched_Control_5SeedSingleModelMean", "r2"])
+            r_ens = float(mc.loc["2c_SequenceLevel_SizeMatched_Control_5ModelEnsemble", "r2"])
+            self.assertGreater(r_ens, r_mean + 0.01)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
