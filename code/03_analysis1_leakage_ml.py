@@ -449,9 +449,10 @@ def run_matched_cohort_intervention(
     """Controlled Attribution: hold the EXACT SAME test cohort fixed across
     three training regimes:
       (1) Full CC80-blocked training set (contains >=50% cross-CC80 homologs)
-      (2) Homolog-pruned training set (removes ALL training seqs >=50% or ED<=3 to test fold)
+      (2) Homolog-pruned training set (removes ALL training seqs with >=50% symmetric NW
+          identity, edit distance <=3, or length->=8 exact substring containment to test fold)
       (3) Training-size-matched random-pruned control (removes same count of random training seqs)
-    Separates pure homology-leakage causal effect from training-size and population-shift effects
+    Quantifies dependence on nearby training homologs at fixed test cohort and matched training size.
     """
     X_base = df[base_cols].to_numpy(dtype=np.float32)
     y_all = df[y_col].to_numpy(dtype=float)
@@ -1236,7 +1237,7 @@ def main() -> None:
     print("\n=== TRACK 1A (GRAMPA MIC, HistGBM) ===")
     print(reg_df.loc[(reg_df["task"] == "GRAMPA_MIC_log10uM") & (reg_df["model"] == "HistGBM"),
                      ["regime", "n_test", "median_seq_len", "r2", "spearman", "bin16_auroc", "frac_test_ge50_in_train"]].to_string(index=False))
-    print("\n=== R11 MATCHED-TEST-COHORT ATTRIBUTION (GRAMPA, HistGBM) ===")
+    print("\n=== MATCHED-TEST-COHORT ATTRIBUTION (GRAMPA, HistGBM) ===")
     print(matched_df[["intervention_arm", "n_test_fixed", "mean_n_train_per_fold", "r2", "r2_ci_low", "r2_ci_high"]].to_string(index=False))
     print("\n=== TRACK 1B (DRAMP5 Strict MIC, HistGBM) ===")
     print(reg_df.loc[(reg_df["task"] == "DRAMP5_StrictMIC_log10uM") & (reg_df["model"] == "HistGBM"),

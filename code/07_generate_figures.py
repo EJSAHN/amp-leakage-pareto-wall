@@ -417,7 +417,7 @@ def make_figure2() -> None:
     eb2 = eb.loc[2]
     axD.text(
         0.98, 0.03,
-        f"*Plant <10 exact (2×); EB ($\\it{{n}}$={int(eb2['n_chem_entities']):,}): {eb2['within_entity_pairwise_discordance_unweighted']*100:.1f}% disc.",
+        f"*Plant uncens. $\\it{{n}}$<10 (2×: $\\it{{n}}$=10); EB ($\\it{{n}}$={int(eb2['n_chem_entities']):,}): {eb2['within_entity_pairwise_discordance_unweighted']*100:.1f}% disc.",
         transform=axD.transAxes, ha="right", va="bottom", fontsize=6.0,
         bbox={"boxstyle": "round,pad=0.18", "fc": "#F7F7F7", "ec": "#CCCCCC", "lw": 0.45},
     )
@@ -688,7 +688,7 @@ def make_figure4() -> None:
     fsr_c = [float(pu_h.loc[k, "false_safety_rate_p_lt_020_among_toxic"]) * 100.0 for k, _ in c_rows]
 
     axC.bar(xc - w, aucs_c, width=w, color=C_BLUE, edgecolor=C_DARK, lw=0.4, label="AUROC (×100)")
-    axC.bar(xc, fsr_c, width=w, color=C_RED, edgecolor=C_DARK, lw=0.4, label="False-safe ($\\it{P}$<0.2)")
+    axC.bar(xc, fsr_c, width=w, color=C_RED, edgecolor=C_DARK, lw=0.4, label="False-safe (risk <0.2)")
     axC.bar(xc + w, ece_c, width=w, color=C_AMBER, edgecolor=C_DARK, lw=0.4, label="ECE (×100)")
     axC.set_xticks(xc)
     axC.set_xticklabels([l for _, l in c_rows], fontsize=6.0)
